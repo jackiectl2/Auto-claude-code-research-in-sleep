@@ -319,7 +319,7 @@ If `exa_search.py` or the `exa-py` SDK is unavailable, skip this source graceful
 **Gemini search** (only when `gemini` is in sources):
 
 When the user explicitly requests `— sources: gemini` (or includes `gemini` in a combined source list), use Gemini for AI-powered broad literature discovery.
-Before calling Gemini, read the project switch through `tools/resolve_gemini_search_model.py` in the ARIS repo recorded as `repo_root` in `.aris/installed-skills-codex.txt`. Use the actual project root, not a temporary directory; when the shell is outside the project, set `ARIS_PROJECT_ROOT` explicitly. Use the resolved `GEMINI_LITERATURE_MODEL` in the CLI call. Do not use the machine-wide ARIS pointer for a project. Stop this Gemini source if model resolution fails; do not silently choose another model. Off means upstream `auto-gemini-3`; on means `gemini-4-argon` with project authorization.
+Before calling Gemini, read the project switch through `tools/resolve_gemini_search_model.py` in the ARIS repo recorded as `repo_root` in `.aris/installed-skills-codex.txt`. Use the actual project root, not a temporary directory; when the shell is outside the project, set `ARIS_PROJECT_ROOT` explicitly. If the resolved value is `off`, skip this source and continue with the other selected sources. Otherwise use the exact resolved `GEMINI_LITERATURE_MODEL` in the CLI call. Do not use the machine-wide ARIS pointer for a project. Stop this Gemini source if model resolution or authorization fails; do not silently choose another model.
 
 ```bash
 PROJECT_ROOT=${ARIS_PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null)}
@@ -353,7 +353,7 @@ For EACH paper found, provide ALL of the following:
 Find at least 15 papers.
 ```
 
-From the actual project root, run `(cd "$PROJECT_ROOT" && gemini -m "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")` via Bash (timeout: 120s). Keep stderr and check the exit status. On failure, report the error and stop this Gemini source; do not treat empty output as results or label output from another model as Argon. If Gemini CLI reports an untrusted workspace, review and trust this project explicitly. Do not add `--skip-trust` or change global trust settings automatically. Do not use the current third-party `gemini-mcp-tool` for this project-selected model: it can ignore the model or silently retry with Flash.
+When the model is enabled, run `(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && gemini -m "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")` via Bash (timeout: 120s). Keep stderr and check the exit status. On failure, report the error and stop this Gemini source; do not treat empty output as results or label output from another model as the selected model. If Gemini CLI reports an untrusted workspace, review and trust this project explicitly. Do not add `--skip-trust` or change global trust settings automatically. Do not use the current third-party `gemini-mcp-tool` for this project-selected model: it can ignore the model or silently retry with Flash.
 
 If Gemini CLI is unavailable, skip this source gracefully and continue with the remaining requested sources.
 

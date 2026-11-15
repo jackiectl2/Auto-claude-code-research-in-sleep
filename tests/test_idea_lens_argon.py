@@ -58,6 +58,27 @@ def test_argon_lens_pins_model_and_preserves_shard_identity() -> None:
     }
 
 
+def test_idea_lens_uses_selected_25_model_without_fallback() -> None:
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        config_dir = root / ".aris"
+        config_dir.mkdir()
+        config = config_dir / "idea-creator.json"
+        for model in ("gemini-2.5-flash", "gemini-2.5-pro"):
+            config.write_text(json.dumps({"lens_generator": model, "paid_authorized": False, "free_tier_verified": False}))
+            try:
+                idea_lens_argon.require_project_switch(root)
+            except ValueError as exc:
+                assert "Verify free tier" in str(exc)
+            else:
+                raise AssertionError("2.5 idea lens must check billing mode")
+            config.write_text(json.dumps({"lens_generator": model, "paid_authorized": False, "free_tier_verified": True}))
+            assert idea_lens_argon.require_project_switch(root) == model
+            with patch.object(idea_lens_argon.request, "urlopen", return_value=FakeResponse()) as call:
+                idea_lens_argon.generate(TASK, "test-key", model)
+            assert json.loads(call.call_args.args[0].data)["model"] == model
+
+
 def test_argon_lens_rejects_incomplete_output() -> None:
     try:
         idea_lens_argon.validate_candidates({"candidates": [{"summary": "incomplete"}]})

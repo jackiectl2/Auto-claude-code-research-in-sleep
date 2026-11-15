@@ -218,10 +218,12 @@ Use `idea-stage/REF_PAPER_SUMMARY.md` as additional context in both Phase 1 and 
 
 ### Phase 1: Literature Survey
 
-Invoke `/research-lit` to map the research landscape:
+Invoke `/research-lit` to map the research landscape. Resolve `.aris/gemini-search.json` first. With Gemini `off` (default), use the other literature sources; when enabled, add `gemini` unless the user supplied explicit `— sources:`:
 
 ```
-/research-lit "$ARGUMENTS" — composed: idea-stage/IDEA_REPORT.md
+/research-lit "$ARGUMENTS" — sources: all — composed: idea-stage/IDEA_REPORT.md
+# With Gemini enabled: /research-lit "$ARGUMENTS" — sources: all, gemini — composed: idea-stage/IDEA_REPORT.md
+# If the user gave — sources:, pass it through unchanged; project off still blocks Gemini.
 ```
 
 **What this does:**

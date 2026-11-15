@@ -6,7 +6,30 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from tools.resolve_gemini_search_model import ARGON_MODEL, UPSTREAM_MODEL, resolve_model
+from tools.resolve_gemini_search_model import ARGON_MODEL, OFF_MODEL, UPSTREAM_MODEL, resolve_model
+
+
+def test_new_project_literature_choices_and_free_tier_gate() -> None:
+    with TemporaryDirectory() as temp:
+        project = Path(temp)
+        config_dir = project / ".aris"
+        config_dir.mkdir()
+        config = config_dir / "gemini-search.json"
+        config.write_text(json.dumps({"model": "off", "paid_authorized": False, "free_tier_verified": False}))
+        assert resolve_model(project) == OFF_MODEL
+        for model in ("gemini-2.5-flash", "gemini-2.5-pro"):
+            config.write_text(json.dumps({"model": model, "paid_authorized": False, "free_tier_verified": False}))
+            try:
+                resolve_model(project)
+            except ValueError as exc:
+                assert "Verify free tier" in str(exc)
+            else:
+                raise AssertionError("2.5 must not run without verified free tier or paid authorization")
+            config.write_text(json.dumps({"model": model, "paid_authorized": False, "free_tier_verified": True}))
+            assert resolve_model(project) == model
+        for model in (UPSTREAM_MODEL, ARGON_MODEL):
+            config.write_text(json.dumps({"model": model, "paid_authorized": True, "free_tier_verified": False}))
+            assert resolve_model(project) == model
 
 
 def test_project_switch_resolves_from_nested_working_directory() -> None:

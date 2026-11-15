@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate one bounded idea lens with the Gemini 4 Argon Interactions API."""
+"""Generate one bounded idea lens with the selected Gemini Interactions API model."""
 
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ from urllib import request
 
 
 MODEL = "gemini-4-argon"
+GEMINI_MODELS = {"gemini-2.5-flash", "gemini-2.5-pro", MODEL}
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 FIELDS = ("summary", "hypothesis", "mve", "contribution_type", "risk", "effort", "dedup_key")
 CANDIDATE_SCHEMA = {
@@ -39,16 +41,24 @@ def load_task(path: Path) -> dict[str, object]:
     return task
 
 
-def require_project_switch(project_root: Path) -> None:
+def require_project_switch(project_root: Path) -> str:
     config_path = project_root / ".aris" / "idea-creator.json"
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or config.get("lens_generator") != MODEL:
-        raise ValueError("Project has not selected Gemini 4 Argon for idea lenses")
-    if config.get("argon_paid_authorized") is not True:
+    if not isinstance(config, dict) or config.get("lens_generator") not in GEMINI_MODELS:
+        raise ValueError("Project has not selected a supported Gemini idea-lens model")
+    model = config["lens_generator"]
+    if model.startswith("gemini-2.5-") and date.today() >= date(2026, 12, 1):
+        raise ValueError("Gemini 2.5 IDs may now redirect; select and verify a current model explicitly")
+    if model == MODEL and not (config.get("paid_authorized") is True or config.get("argon_paid_authorized") is True):
         raise ValueError("Project has not authorized paid Argon idea-lens calls")
+    if model.startswith("gemini-2.5-") and not (
+        config.get("free_tier_verified") is True or config.get("paid_authorized") is True
+    ):
+        raise ValueError("Verify free tier or authorize paid Gemini idea-lens calls")
+    return model
 
 
-def build_payload(task: dict[str, object]) -> dict[str, object]:
+def build_payload(task: dict[str, object], model: str = MODEL) -> dict[str, object]:
     prompt = (
         "You are generating research idea candidates for exactly one analytical lens. "
         "Do not rank, score, accept, reject, or review ideas. Do not invent paper titles or citations. "
@@ -61,7 +71,7 @@ def build_payload(task: dict[str, object]) -> dict[str, object]:
         f"Research context and project constraints:\n{task['research_context']}"
     )
     return {
-        "model": MODEL,
+        "model": model,
         "input": prompt,
         "generation_config": {"thinking_level": "medium"},
         "response_format": {"type": "text", "mime_type": "application/json", "schema": OUTPUT_SCHEMA},
@@ -94,8 +104,8 @@ def validate_candidates(result: dict[str, object]) -> list[dict[str, str]]:
     return [{field: candidate[field].strip() for field in FIELDS} for candidate in candidates]
 
 
-def generate(task: dict[str, object], api_key: str) -> dict[str, object]:
-    payload = json.dumps(build_payload(task)).encode("utf-8")
+def generate(task: dict[str, object], api_key: str, model: str = MODEL) -> dict[str, object]:
+    payload = json.dumps(build_payload(task, model)).encode("utf-8")
     req = request.Request(
         ENDPOINT,
         data=payload,
@@ -121,16 +131,16 @@ def main() -> int:
     parser.add_argument("--project-root", type=Path, required=True, help="Project with the idea-creator switch")
     args = parser.parse_args()
     try:
-        require_project_switch(args.project_root)
+        model = require_project_switch(args.project_root)
         task = load_task(args.input)
         api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not api_key:
             raise ValueError("GEMINI_API_KEY or GOOGLE_API_KEY is required")
-        print(json.dumps(generate(task, api_key), ensure_ascii=False))
+        print(json.dumps(generate(task, api_key, model), ensure_ascii=False))
         return 0
     except Exception as exc:
         # Do not print API responses, request bodies, or environment values.
-        print(f"Argon idea lens failed: {type(exc).__name__}", file=sys.stderr)
+        print(f"Gemini idea lens failed: {type(exc).__name__}", file=sys.stderr)
         return 1
 
 

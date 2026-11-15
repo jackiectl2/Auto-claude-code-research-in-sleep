@@ -29,7 +29,7 @@ Use Gemini when you want AI-driven discovery that goes beyond keyword matching �
 - **MIN_YEAR = 2022** — Default minimum publication year. Override with `— year: 2020-`.
 - **DEFAULT_MODEL = project switch** — Resolve the project's model before each search. An explicit `— model: <model-id>` request may override it after any required paid-use authorization.
 
-Read the project's `.aris/gemini-search.json` through `tools/resolve_gemini_search_model.py` in the installed ARIS repo. Resolve that repo from `.aris/installed-skills.txt` (`repo_root`); do not use the machine-wide ARIS pointer for a project. Set `PROJECT_ROOT` to the actual project root before calling Gemini. When working from a temporary directory, set `ARIS_PROJECT_ROOT` to that root explicitly; never infer a project or paid model from the temporary directory. Use the resolved `GEMINI_LITERATURE_MODEL` for the CLI call. Stop if resolution fails. `argon_enabled: false` selects upstream `auto-gemini-3`; `true` selects `gemini-4-argon` with project authorization. Projects created before this switch retain the prior Argon default until migrated.
+Read the project's `.aris/gemini-search.json` through `tools/resolve_gemini_search_model.py` in the installed ARIS repo. Resolve that repo from `.aris/installed-skills.txt` (`repo_root`); do not use the machine-wide ARIS pointer for a project. Set `PROJECT_ROOT` to the actual project root before calling Gemini. When working from a temporary directory, set `ARIS_PROJECT_ROOT` to that root explicitly. The project model is `off` (default), `gemini-2.5-flash`, `gemini-2.5-pro`, `auto-gemini-3`, or `gemini-4-argon`. If it is `off`, do not call Gemini; explain that the project disabled this source. For 2.5, require verified free-tier use or paid authorization; `auto-gemini-3` and Argon require paid authorization. A single-call `— model:` override must obey the same authorization and cannot bypass `off` without an explicit user request to enable Gemini. Do not silently substitute a model. Legacy project switches retain their prior behavior.
 
 ```bash
 PROJECT_ROOT=${ARIS_PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null)}
@@ -37,6 +37,7 @@ test -f "$PROJECT_ROOT/.aris/installed-skills.txt" || { echo "Set ARIS_PROJECT_R
 ARIS_REPO=$(awk -F '\t' '$1=="repo_root" {print $2; exit}' "$PROJECT_ROOT/.aris/installed-skills.txt")
 test -f "$ARIS_REPO/tools/resolve_gemini_search_model.py" || { echo "Installed ARIS model resolver is missing" >&2; exit 2; }
 GEMINI_LITERATURE_MODEL=$(python3 "$ARIS_REPO/tools/resolve_gemini_search_model.py" --project-root "$PROJECT_ROOT") || exit 2
+test "$GEMINI_LITERATURE_MODEL" != off || { echo "Gemini literature source is disabled for this project" >&2; exit 2; }
 ```
 
 > Overrides (append to arguments):

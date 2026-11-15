@@ -213,20 +213,21 @@ Phase 1 and Phase 2 will use `idea-stage/REF_PAPER_SUMMARY.md` as additional con
 
 ### Phase 1: Literature Survey
 
-Invoke `/research-lit` to map the research landscape. Idea discovery is exactly the place where Gemini's AI-driven broad coverage adds value, so include `gemini` as a source by default unless the user already specified an explicit `— sources:` directive in their idea-discovery invocation:
+Invoke `/research-lit` to map the research landscape. First resolve `.aris/gemini-search.json` through the installed ARIS helper. The default `off` omits Gemini and uses the other literature sources. If Gemini is enabled, include it unless the user already supplied an explicit `— sources:` directive:
 
 ```
 # If $ARGUMENTS already contains "— sources:", pass through unchanged
 # (the user is in control of source selection):
 /research-lit "$ARGUMENTS" — composed: idea-stage/IDEA_REPORT.md
 
-# Otherwise (the common case), include gemini explicitly for broader discovery:
+# Otherwise, with Gemini enabled, include it explicitly:
 /research-lit "$ARGUMENTS" — sources: all, gemini — composed: idea-stage/IDEA_REPORT.md
+# With Gemini off (the default), use /research-lit "$ARGUMENTS" — sources: all — composed: idea-stage/IDEA_REPORT.md
 ```
 
 `— composed: idea-stage/IDEA_REPORT.md` puts `/research-lit` in composed mode (see *Output hygiene* above): it returns the landscape for folding into the report instead of writing a standalone landscape file. The report doesn't exist yet at Phase 1 — the directive names the *forthcoming* canonical doc, and `/idea-creator` creates it in Phase 2.
 
-If `gemini-cli` is not installed, `/research-lit` skips the Gemini source gracefully with a warning — no break to the pipeline. Users who want to force-disable Gemini in idea-discovery can pass `/idea-discovery "topic" — sources: all` explicitly (which becomes the literal source list, no auto-injection).
+If `gemini-cli` is not installed, `/research-lit` skips an enabled Gemini source gracefully with a warning. Explicit `— sources:` remains under user control; the project setting `off` still prevents a Gemini call.
 
 **What this does:**
 - Search arXiv, Google Scholar, Semantic Scholar for recent papers
