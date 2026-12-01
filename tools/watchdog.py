@@ -39,6 +39,7 @@ except ImportError:  # Windows: keep the previous best-effort behaviour
     fcntl = None
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -154,18 +155,29 @@ def unregister_task(base_dir, name):
 
 
 def session_alive(session_name, session_type="screen"):
-    """Check if a tmux or screen session is alive."""
+    """Check if a tmux or screen session is alive.
+
+    Both calls are bounded: a wedged tmux server or screen would otherwise block
+    the monitoring loop forever while summary.txt keeps its last status. On
+    timeout, subprocess.TimeoutExpired propagates to run_watchdog's per-task
+    handler, which records ERROR and appends an alerts.log line.
+
+    The name must match exactly: tmux resolves "-t exp1" to "exp10" by
+    prefix unless the target starts with "=", and screen lists sessions as
+    "<pid>.<name>".
+    """
     if session_type == "tmux":
         r = subprocess.run(
-            ["tmux", "has-session", "-t", session_name],
-            capture_output=True,
+            ["tmux", "has-session", "-t", f"={session_name}"],
+            capture_output=True, timeout=10,
         )
         return r.returncode == 0
     else:  # screen
         r = subprocess.run(
-            ["screen", "-list"], capture_output=True, text=True,
+            ["screen", "-list"], capture_output=True, text=True, timeout=10,
         )
-        return session_name in r.stdout
+        pattern = rf"^\s*\d+\.{re.escape(session_name)}\s"
+        return re.search(pattern, r.stdout, re.MULTILINE) is not None
 
 
 # ── GPU checks ───────────────────────────────────────────────────

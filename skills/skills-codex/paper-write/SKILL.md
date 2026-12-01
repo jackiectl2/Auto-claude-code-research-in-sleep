@@ -13,7 +13,8 @@ description: "Draft LaTeX paper section by section from an outline. Use when use
 > own first-call/reply contract. Save the route and actual returned identity;
 > unavailable selections are `REVIEW_UNAVAILABLE`. Classify acceptance from actual
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
-> to reviewer-bearing children. Generation workers are unchanged.
+> to reviewer-bearing children. Writer selection is separate; follow the
+> writing-worker guidance below when drafting or revising prose.
 
 
 Draft a LaTeX paper based on: **$ARGUMENTS**
@@ -147,6 +148,8 @@ Create shared math macros based on the paper's notation:
 
 ### Step 3: Write Each Section
 
+Use the Launch Mindset and Optional Writing Worker guidance in `../shared-references/writing-principles.md` for every section. Root prepares the factual brief from the plan, original sources, results, figures, and verified bibliography; a configured writer drafts substantive prose and handles same-session revisions, otherwise the executor writes. Pass any supplied `writer`, `writer-model`, and `writer-effort` independently of reviewer settings. Root checks technical accuracy and compilation while preserving the writer's good phrasing; the existing section reviews and audits still apply.
+
 Process sections in order. For each section:
 
 1. **Read the plan** — what claims, evidence, citations belong here
@@ -200,7 +203,7 @@ Before drafting the front matter, re-read the one-sentence contribution from `PA
 
 **§5 Conclusion:**
 - Summarize contributions (NOT copy-paste from intro — rephrase)
-- Limitations (2-4 material, specific limits — dataset scale, compute regime, assumption X; real ones only, never invented to fill a count. This section is the ONLY home for generic caveats)
+- Limitations (material constraints on interpreting the result, in the format required by the venue)
 - Future work (1-2 concrete directions)
 - Ethics statement and reproducibility statement (if venue requires)
 - Target: 0.5 pages
@@ -405,9 +408,8 @@ Before declaring done:
    is needed", "may not generalize", and "should be interpreted with caution".
    Claim-defining scope, assumptions, and statistical qualifications stay
    attached to the claims they make true.
-4. Aim for 2-4 material, specific limitations (dataset scale, compute regime,
-   assumption X). Real ones only — never invent one to meet a count, never
-   apologize generically, never repeat the same limitation through the paper.
+4. State a limitation when it affects how readers should interpret the result.
+   For example, identify the hardware tested when discussing measured latency.
 5. Writing instructions are not manuscript content. "Do not mention X" means
    omit X, not write "we do not address/claim/discuss X". Never expose
    drafting instructions, requested omissions, reviewer feedback, or revision

@@ -47,6 +47,27 @@ still uses `gemini-review`; existing frozen Gemini overlay links retain their
 `review*` protocol. No installer change or global configuration write is needed
 to select a reviewer in the complete pack.
 
+**Optional writing workers.** [Model Worker MCP](mcp-servers/model-worker/README.md)
+lets a configured Antigravity, Grok, or Claude Code model read and write draft
+files, then revise them in the same session. Choose writer/model/effort separately
+from the reviewer. The executor establishes facts and integrates the writing;
+without an external writer it writes directly. Both complete skill packs apply
+[HERO and the launch principle](skills/shared-references/writing-principles.md#launch-mindset)
+through planning, drafting, and revision, whoever does the writing.
+
+**Session handoff.** For a fresh context, use the shared [HERO Session Handoff
+skill](https://github.com/wanshuiyin/HERO-Anti-OverDefense/tree/main/skills/session-handoff)
+(`$session-handoff prepare` in Codex, `/session-handoff prepare` in Claude Code).
+It updates the project's existing recovery entrypoint from current artifacts and
+provides a prompt for a manually opened fresh session. Use `continue` there to
+read that entrypoint, check live work, and continue authorized tasks. It reuses
+Pipeline Status, research contracts, and workflow checkpoints; it does not move
+Goal state or budgets between sessions. HERO maintains the single Markdown skill
+and installation instructions; ARIS does not bundle another copy. See the
+[session recovery guide](docs/SESSION_RECOVERY_GUIDE.md#prepare-a-fresh-session-with-hero).
+
+Maintained fork scope and deferred integrations: [UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md).
+
 ## Common Parameters
 
 ARIS has **two independent control axes** plus scoped flags.
