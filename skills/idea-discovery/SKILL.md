@@ -227,11 +227,11 @@ Invoke `/research-lit` to map the research landscape. First resolve `.aris/gemin
 
 `— composed: idea-stage/IDEA_REPORT.md` puts `/research-lit` in composed mode (see *Output hygiene* above): it returns the landscape for folding into the report instead of writing a standalone landscape file. The report doesn't exist yet at Phase 1 — the directive names the *forthcoming* canonical doc, and `/idea-creator` creates it in Phase 2.
 
-If `gemini-cli` is not installed, `/research-lit` skips an enabled Gemini source gracefully with a warning. Explicit `— sources:` remains under user control; the project setting `off` still prevents a Gemini call.
+If no Gemini route (`agy` or `gemini-cli`) is available, or the project switch is `off`, `/research-lit` skips an enabled Gemini source gracefully with a warning. Explicit `— sources:` remains under user control; the project setting `off` still prevents a Gemini call.
 
 **What this does:**
 - Search arXiv, Google Scholar, Semantic Scholar for recent papers
-- Plus Gemini-driven broad discovery (sub-problem decomposition, naming variants, alias coverage) when `gemini-cli` is available
+- Plus Gemini-driven broad discovery (sub-problem decomposition, naming variants, alias coverage) through Antigravity CLI (`agy`) or Gemini CLI when the project switch enables it
 - Build a landscape map: sub-directions, approaches, open problems
 - Identify structural gaps and recurring limitations
 - Output a literature summary (saved to working notes)

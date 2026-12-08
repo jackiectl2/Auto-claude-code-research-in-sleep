@@ -68,6 +68,24 @@ and installation instructions; ARIS does not bundle another copy. See the
 
 Maintained fork scope and deferred integrations: [UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md).
 
+**Goal Pulse (opt-in).** [HERO Goal Pulse](https://github.com/wanshuiyin/HERO-Anti-OverDefense/tree/main/skills/goal-pulse)
+sends periodic progress reminders during long Goals. In this maintained branch it
+is **off unless the project or the user explicitly opts in** (for example a
+project-level Goal Pulse switch, or a direct user request for that session).
+Installing ARIS, starting a Goal, or ordinary chat never enables it by itself.
+
+- *Codex:* when opted in, read the installed
+  `${CODEX_HOME:-~/.codex}/skills/goal-pulse/SKILL.md` first; if missing, follow
+  HERO's guide. Follow the [Codex setup and thread-binding instructions](skills/skills-codex/README.md#goal-pulse-for-codex-goals).
+- *Claude Code:* when opted in, read the installed `~/.claude/skills/goal-pulse/SKILL.md`
+  and its `references/claude-code.md`. If missing, use [HERO's Claude Code installation](https://github.com/wanshuiyin/HERO-Anti-OverDefense/blob/main/skills/goal-pulse/README.md#claude-code).
+  This route uses native `CronList` / `CronCreate` / `CronDelete` (or `/loop`); reuse a
+  matching reminder, honor user opt-out, and cancel it on completion, pause,
+  replacement, or an input/approval/budget stop.
+
+HERO owns the implementation; ARIS adds no skill copy and changes neither the
+reviewer nor the writing-worker route.
+
 ## Common Parameters
 
 ARIS has **two independent control axes** plus scoped flags.

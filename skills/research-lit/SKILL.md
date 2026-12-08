@@ -72,7 +72,7 @@ Examples:
 | 5 | **Semantic Scholar API** | `semantic-scholar` | `$S2_FETCHER` resolves (canonical name `semantic_scholar_fetch.py`, per integration-contract §2) | Published venue papers (IEEE, ACM, Springer) with structured metadata: citation counts, venue info, TLDR. **Only runs when explicitly requested** via `— sources: semantic-scholar` or `— sources: web, semantic-scholar` |
 | 6 | **DeepXiv CLI** | `deepxiv` | `$DEEPXIV_FETCHER` resolves (canonical name `deepxiv_fetch.py`, per integration-contract §2) **and** `deepxiv` CLI present (`command -v deepxiv`) | Progressive paper retrieval: search, brief, head, section, trending, web search. **Only runs when explicitly requested** via `— sources: deepxiv` or `— sources: all, deepxiv` |
 | 7 | **Exa Search** | `exa` | `$EXA_FETCHER` resolves (canonical name `exa_search.py`, per integration-contract §2); fetcher handles `exa-py` SDK + API key internally | AI-powered broad web search with content extraction (highlights, text, summaries). Covers blogs, docs, news, companies, and research papers beyond arXiv/S2. **Only runs when explicitly requested** via `— sources: exa` or `— sources: all, exa` |
-| 8 | **Gemini CLI** | `gemini` | `gemini` CLI installed | AI-powered broad literature discovery — decomposes topics into sub-problems, aliases, and variants for wider retrieval. Uses the project-selected CLI model. **Only runs when explicitly requested** via `— sources: gemini` or `— sources: all, gemini` |
+| 8 | **Gemini** (Antigravity CLI / Gemini CLI) | `gemini` | Project switch not `off`, and signed-in `agy` or `gemini` CLI installed | AI-powered broad literature discovery — decomposes topics into sub-problems, aliases, and variants for wider retrieval. Uses the project-selected CLI model. **Only runs when explicitly requested** via `— sources: gemini` or `— sources: all, gemini` |
 | 9 | **OpenAlex** | `openalex` | `$OPENALEX_FETCHER` resolves (canonical name `openalex_fetch.py`, per integration-contract §2) **and** Python `requests` module importable | Open citation graph with institutional affiliations, funding data, and comprehensive metadata across 250M+ works. Fully open API. **Only runs when explicitly requested** via `— sources: openalex` or `— sources: all, openalex` |
 
 > **Graceful degradation**: If no MCP servers are configured, the skill works exactly as before (local PDFs + web search). Zotero and Obsidian are pure additions.
@@ -384,9 +384,11 @@ For EACH paper found, provide ALL of the following:
 Find at least 15 papers.
 ```
 
+When the model is enabled and Antigravity CLI is signed in, prefer `(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && agy --sandbox --model "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")`, asking Gemini to use web search. Always pass the selected model; if AGY does not offer it or reports an error, report that and use the Gemini CLI call below. Open each returned paper's primary link and match its title and metadata before including it.
+
 When the model is enabled, run `(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && gemini -m "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")` via Bash (timeout: 120s). Keep stderr and check the exit status. On failure, report the error and stop this Gemini source; do not treat empty output as results or label output from another model as the selected model. If Gemini CLI reports an untrusted workspace, review and trust this project explicitly. Do not add `--skip-trust` or change global trust settings automatically. Do not use the current third-party `gemini-mcp-tool` for this project-selected model: it can ignore the model or silently retry with Flash.
 
-If Gemini CLI is unavailable, skip this source gracefully and continue with the remaining requested sources.
+If neither CLI is available, skip this source gracefully and continue with the remaining requested sources.
 
 **Why use Gemini?** Gemini provides AI-driven discovery that goes beyond keyword matching — it decomposes topics, explores naming variants, and surfaces papers that traditional API-based searches (arXiv, S2) may miss. It fills a different retrieval niche from structured database queries.
 
@@ -466,7 +468,7 @@ lines emitted by each source's bash block above, plus:
   (semantic-scholar, deepxiv, exa, gemini, openalex). To enable those,
   add them explicitly (e.g. `— sources: all, semantic-scholar, openalex`),
   matching the existing convention at L42-43 / L51-63 of this SKILL.
-- `gemini` if Gemini CLI returned at least one paper.
+- `gemini` if the Gemini search contributed at least one verified paper.
 
 If the resulting contributing-source list has zero entries, surface:
 

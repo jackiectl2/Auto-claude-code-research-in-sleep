@@ -19,7 +19,7 @@ This skill uses Gemini as a **broad literature discovery** source:
 | `/semantic-scholar` | Semantic Scholar API | Published venue papers (IEEE, ACM, Springer) with citation counts |
 | `/deepxiv` | DeepXiv CLI | Layered reading: search, brief, section map, section reads |
 | `/exa-search` | Exa API | Broad web search: blogs, docs, news, companies, research papers |
-| `/gemini-search` | Gemini CLI | **AI-powered broad literature discovery** — searches across multiple angles, aliases, and sub-problems |
+| `/gemini-search` | Antigravity CLI / Gemini CLI | **AI-powered broad literature discovery** — searches across multiple angles, aliases, and sub-problems |
 
 Use Gemini when you want AI-driven discovery that goes beyond keyword matching — Gemini decomposes topics into sub-problems, explores naming variants, and surfaces papers that traditional API searches may miss.
 
@@ -51,8 +51,10 @@ test "$GEMINI_LITERATURE_MODEL" != off || { echo "Gemini literature source is di
 
 ### Prerequisites
 
-1. **Node.js** v16.0.0+
-2. **Google Gemini CLI** — installed and authenticated
+Either route works; the project switch and model rules are identical.
+
+1. **Antigravity CLI (`agy`)** — install from [Google Antigravity](https://antigravity.google/), run `agy` once to sign in, and check `agy models` for the selected ID. Or:
+2. **Node.js** v16.0.0+ and **Google Gemini CLI** — installed and authenticated
    ```bash
    npm install -g @google/gemini-cli
    gemini auth
@@ -123,7 +125,15 @@ Find at least MAX_RESULTS papers with good coverage across:
 Format as a numbered list with all fields for each paper.
 ```
 
-Run the CLI from the project root with the selected model. Substitute an explicitly requested `— model:` value only after any required paid-use authorization:
+**Route 1 — Antigravity CLI (`agy`, preferred when installed and signed in).** Pass the project-selected model explicitly; never rely on the model chosen interactively in AGY:
+
+```bash
+(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && agy --sandbox --model "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")
+```
+
+Ask Gemini in the prompt to **use web search** for the listed papers. If `agy models` does not list the selected ID, or AGY reports an authentication or model error, report it and use Route 2; do not let AGY substitute another model.
+
+**Route 2 — Gemini CLI.** Run the CLI from the project root with the selected model. Substitute an explicitly requested `— model:` value only after any required paid-use authorization:
 
 ```bash
 (cd "$PROJECT_ROOT" && gemini -m "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")
@@ -134,7 +144,10 @@ Run the CLI from the project root with the selected model. Substitute an explici
 
 Do not route this project-selected model through the current third-party `gemini-mcp-tool`: its default backend can ignore `model`, and its Gemini backend can silently retry with Flash after a quota error.
 
-### Step 3: Parse Results
+### Step 3: Verify and Parse Results
+
+Open each paper's primary link (arXiv, DOI or publisher) and match the title and bibliographic details before including it. Keep unresolved leads in a separate list.
+
 
 Extract structured paper information from Gemini's response. For each paper, normalize to:
 

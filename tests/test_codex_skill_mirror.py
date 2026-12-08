@@ -315,6 +315,15 @@ def test_literature_gemini_routes_read_project_switch_in_both_skill_trees() -> N
         assert "DEFAULT_MODEL = project switch" in search_text
 
 
+def test_literature_gemini_agy_route_keeps_project_model_in_both_skill_trees() -> None:
+    for skill_root in (MAIN_SKILLS, CODEX_SKILLS):
+        for skill_name in ("gemini-search", "research-lit"):
+            text = read(skill_root / skill_name / "SKILL.md")
+            assert 'agy --sandbox --model "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT"' in text
+            assert 'agy --sandbox -p' not in text
+            assert 'GEMINI_LITERATURE_MODEL" != off && agy' in text
+
+
 def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:
     bad_command_patterns = [
         r"python3 tools/",
