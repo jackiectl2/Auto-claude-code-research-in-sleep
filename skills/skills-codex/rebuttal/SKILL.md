@@ -1,8 +1,8 @@
 ---
 name: rebuttal
-description: "Workflow 4: Submission rebuttal pipeline. Parses external reviews, enforces coverage and grounding, drafts a safe text-only rebuttal under venue limits, and manages follow-up rounds. Use when user says \"rebuttal\", \"reply to reviewers\", \"ICML rebuttal\", \"OpenReview response\", or wants to answer external reviews safely."
+description: "Workflow 4: Submission rebuttal and revision pipeline. Parses external reviews, enforces coverage and grounding, drafts venue-compliant author responses or revised manuscripts, and manages follow-up rounds. Use for rebuttal, author response, major/minor revision, or replying to external reviewers."
 argument-hint: "[paper-path-or-review-bundle]"
-allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, WebSearch, WebFetch, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Workflow 4: Rebuttal
@@ -20,22 +20,22 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, mcp__antigravity__
 
 Prepare and maintain a grounded, venue-compliant rebuttal for: **$ARGUMENTS**
 
+At Phase 0, read the shared [Author response and revision protocol](references/author-response-protocol.md). It provides this fork's venue verification, project-compute, writing, revised-manuscript, reviewer-timeout, and authorized-publication rules. Resume existing `REBUTTAL_STATE.md`; do not start the paper-final-review workflow merely to borrow its prose principles. Preserve this Codex skill's reviewer routing.
+
 ## Scope
 
 This skill is optimized for:
-- ICML-style **text-only rebuttal**
-- strict **character limits**
+- **venue-limited text responses** and per-reviewer threads
+- **venue-authorized revised manuscripts**, including major/minor revision and combined response-plus-revised-PDF workflows
 - **multiple reviewers**
 - **follow-up rounds** after the initial rebuttal
 - safe drafting with **no fabrication**, **no overpromise**, and **full issue coverage**
 
 This skill does **not**:
-- run new experiments automatically
 - generate new theorem claims automatically
-- edit or upload a revised PDF
-- submit to OpenReview / CMT / HotCRP
+- assume new experiments, a revised PDF, or system publication are permitted without checking the venue and this paper's authorization
 
-If the user already has new results, derivations, or approved commitments, the skill can incorporate them as **user-confirmed evidence**.
+Verified project results, user-confirmed derivations, and approved commitments can be incorporated with recorded provenance. Authorized evidence sprints and publication follow the shared protocol.
 
 ## Lifecycle Position
 
@@ -50,33 +50,35 @@ Workflow 4:   rebuttal (post-submission external reviews)
 ## Constants
 
 - **VENUE = `ICML`** — Default venue. Override if needed.
-- **RESPONSE_MODE = `TEXT_ONLY`** — v1 default.
+- **DELIVERABLE_MODE = `venue_verified`** — Determine `text_response`, `revised_manuscript`, or `combined` from the actual venue process.
+- **VENUE_MODE = `venue_verified`** — For text responses, determine one shared document or independent per-reviewer threads from the official interface before drafting.
 - **REVIEWER_MODEL = `gpt-6-astra`** — Used via Codex MCP for internal stress-testing.
-- **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh stress tester. Use `--reviewer: oracle-pro` only when explicitly requested; if Oracle is unavailable, warn and fall back to Codex xhigh. See `../shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh stress tester. Use `--reviewer: oracle-pro` only when explicitly requested. If the selected backend is unavailable or times out, record `REVIEW_UNAVAILABLE` and follow the 40-minute self-check fallback; do not silently switch backends or repeatedly queue the same review. See `../shared-references/reviewer-routing.md`.
 - **MAX_INTERNAL_DRAFT_ROUNDS = 2** — draft → lint → revise.
 - **MAX_STRESS_TEST_ROUNDS = 1** — One Codex MCP critique round.
 - **MAX_FOLLOWUP_ROUNDS = 3** — per reviewer thread.
-- **AUTO_EXPERIMENT = false** — When `true`, automatically invoke `/experiment-bridge` to run supplementary experiments when the strategy plan identifies reviewer concerns that require new empirical evidence. When `false` (default), pause and present the evidence gap to the user for manual handling.
+- **AUTO_EXPERIMENT = false** — Generic fallback. Under the shared protocol, enable the evidence sprint when the venue permits new results and this rebuttal request authorizes the current Neda allocation; show estimates before submitting ready jobs. Otherwise present evidence gaps without running jobs.
 - **QUICK_MODE = false** — When `true`, only run Phase 0-3 (parse reviews, atomize concerns, build strategy). Outputs `ISSUE_BOARD.md` + `STRATEGY_PLAN.md` and stops — no drafting, no stress test. Useful for quickly understanding what reviewers want before deciding how to respond.
 - **REBUTTAL_DIR = `rebuttal/`**
-- **RENDER_HTML = true** — When `true` (default), auto-render `rebuttal/REBUTTAL_DRAFT_rich.md` to HTML after Phase 6 / Phase 8 finalization via `/render-html`. Uses **full review gate** (reviewer-facing pre-submission deliverable). The plain-text `PASTE_READY.txt` is NOT rendered (it's character-counted plain text by design). Set `false` to skip, or pass `— render html: false`. **Non-blocking**: failures don't invalidate the rebuttal.
+- **RENDER_HTML = true** — When `true` (default) and the current deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, render that current draft before the corresponding publication via `/render-html`. Uses the existing full review gate. Plain-text `PASTE_READY.txt` and the revised paper PDF are not rendered to HTML. Set `false` to skip. Rendering failures remain non-blocking.
 
 > Override: `/rebuttal "paper/" — venue: NeurIPS, character limit: 5000`
 
 ## Required Inputs
 
-1. **Paper source** — PDF, LaTeX directory, or narrative summary
+1. **Paper source** — PDF, LaTeX directory, or narrative summary for a text response; a revised-manuscript mode additionally requires editable source and a reproducible build path to the PDF
 2. **Raw reviews** — pasted text, markdown, or PDF with reviewer IDs
-3. **Venue rules** — venue name, character/word limit, text-only or revised PDF allowed
+3. **Venue rules** — current response/revised-paper limits, permitted text/PDF deliverables, reviewer-thread structure, and interaction/editability rules
 4. **Current stage** — initial rebuttal or follow-up round
 
-If venue rules or limit are missing, **stop and ask** before drafting.
+If these are not supplied, first inspect project records and accessible official venue sources. Mark unresolved rules explicitly and ask when one blocks the next action; do not infer rules from the ICML default.
+If a revised PDF is venue-permitted but editable manuscript source or its build path is unavailable, stop the PDF revision and ask for it; continue independent text-response work where permitted. Never claim that edits to a Markdown draft produced a revised paper PDF.
 
 ## Safety Model
 
 Three hard gates — if any fails, do NOT finalize:
 
-1. **Provenance gate** — every factual statement maps to: `paper`, `review`, `user_confirmed_result`, `user_confirmed_derivation`, or `future_work`. No source = blocked.
+1. **Provenance gate** — every factual statement maps to: `paper`, `review`, `verified_project_result`, `user_confirmed_result`, `user_confirmed_derivation`, or `future_work`. New results require raw-output verification before tagging `verified_project_result`. No source = blocked.
 2. **Commitment gate** — every promise maps to: `already_done`, `approved_for_rebuttal`, or `future_work_only`. Not approved = blocked.
 3. **Coverage gate** — every reviewer concern ends in: `answered`, `deferred_intentionally`, or `needs_user_input`. No issue disappears.
 
@@ -84,22 +86,22 @@ Three hard gates — if any fails, do NOT finalize:
 
 ### Phase 0: Resume or Initialize
 
-1. If `rebuttal/REBUTTAL_STATE.md` exists → resume from recorded phase
-2. Otherwise → create `rebuttal/`, initialize all output documents
-3. Load paper, reviews, venue rules, any user-confirmed evidence
+1. Read the shared protocol and project entrance/status/compute files. Ask whether to change current Neda CPU/GPU limits for this response/revision phase; if unanswered, continue under recorded project limits.
+2. If `rebuttal/REBUTTAL_STATE.md` exists → resume from recorded phase; otherwise → create `rebuttal/` and initialize needed documents.
+3. Load the reviewer-visible submitted PDF, reviews, official venue rules, verified evidence, and this paper's submission authorization. Select `DELIVERABLE_MODE` before drafting or revising the manuscript.
 
 ### Phase 1: Validate Inputs and Normalize Reviews
 
-1. Validate venue rules are explicit
+1. Verify the live interface, official messages, and CFP/author instructions where accessible; record sources, unknowns, response visibility, reviewer dialogue, and editability in `rebuttal/VENUE-RULES.md`.
 2. Normalize all reviewer text into `rebuttal/REVIEWS_RAW.md` (verbatim)
-3. Record metadata in `rebuttal/REBUTTAL_STATE.md`
-4. If ambiguous, pause and ask
+3. Identify and preserve the exact submitted PDF seen by reviewers; record metadata and deliverable mode in `rebuttal/REBUTTAL_STATE.md`.
+4. If a rule needed for the next action remains ambiguous, pause that action and ask.
 
 ### Phase 2: Atomize and Classify Reviewer Concerns
 
 Create `rebuttal/ISSUE_BOARD.md`.
 
-For each atomic concern:
+For **every** atomic concern, without a top-three cutoff:
 - `issue_id` (e.g., R1-C2)
 - `reviewer`, `round`, `raw_anchor` (short quote)
 - `issue_type`: assumptions / theorem_rigor / novelty / empirical_support / baseline_comparison / complexity / practical_significance / clarity / reproducibility / other
@@ -114,9 +116,10 @@ Create `rebuttal/STRATEGY_PLAN.md`.
 
 1. Identify 2-4 **global themes** resolving shared concerns
 2. Choose **response mode** per issue
-3. Build **character budget** (10-15% opener, 75-80% per-reviewer, 5-10% closing)
+3. When a text response is required, build its character/word budget. Apply the separate venue page/format limits to a revised manuscript.
 4. Identify **blocked claims** (ungrounded or unapproved)
-5. If unresolved blockers → pause and present to user
+5. Rank all issues by decision impact, response feasibility, remaining time, and compute. Briefly tell the user reviewer stances, all prioritized issues, pivotal concerns, evidence gaps, and a qualified outlook; do not fabricate an acceptance probability.
+6. If unresolved blockers → pause and present to user
 
 **QUICK_MODE exit**: If `QUICK_MODE = true`, stop here. Present `ISSUE_BOARD.md` + `STRATEGY_PLAN.md` to the user and summarize: how many issues per reviewer, shared vs unique concerns, recommended priorities, and evidence gaps. The user can then decide to continue with full rebuttal (`/rebuttal — quick mode: false`) or write manually.
 
@@ -126,18 +129,18 @@ Create `rebuttal/STRATEGY_PLAN.md`.
 
 If the strategy plan identifies issues that require new empirical evidence (tagged `response_mode: grounded_evidence` with `evidence_source: needs_experiment`):
 
-1. Generate a mini experiment plan from the reviewer concerns:
+1. Generate a mini experiment plan from the reviewer concerns and show it to the user before submitting jobs:
    - What to run (ablation, baseline comparison, scale-up, condition check)
    - Success criterion (what result would satisfy the reviewer)
-   - Estimated GPU-hours
+   - Estimated CPU/GPU hours, elapsed time, chance of finishing before the deadline, and any actual paid cost
 
-2. Invoke `/experiment-bridge` with the mini plan:
+2. If the venue permits new results and the current Neda authorization covers the work, invoke `/experiment-bridge` with the mini plan without another approval:
    ```
    /experiment-bridge "rebuttal/REBUTTAL_EXPERIMENT_PLAN.md"
    ```
 
 3. Wait for results, then update `ISSUE_BOARD.md`:
-   - Tag completed experiments as `user_confirmed_result`
+   - Tag completed experiments as `verified_project_result` only after script-based checks against raw output
    - Update evidence source for relevant issue cards
 
 4. If experiments fail or are inconclusive:
@@ -146,21 +149,20 @@ If the strategy plan identifies issues that require new empirical evidence (tagg
 
 5. Save experiment results to `rebuttal/REBUTTAL_EXPERIMENTS.md` for provenance tracking.
 
-**Time guard**: If estimated GPU-hours exceed rebuttal deadline, skip and flag for manual handling.
+**Time guard**: A result that cannot finish before the response deadline must not be promised or included in that response. It may continue for a permitted later revision under the current compute authorization.
 
 ### Phase 4: Draft Initial Rebuttal
 
-Create `rebuttal/REBUTTAL_DRAFT_v1.md`.
+If the deliverable includes a text response, create `rebuttal/REBUTTAL_DRAFT_v1.md` in single-document mode or self-contained `Reviewer_<ID>_response.md` files in per-reviewer-thread mode. If the venue permits a revised manuscript and editable source plus its build path are available, edit that source and compile a new PDF under the shared protocol, preserving the submitted PDF and mapping paper edits to `REVISION_PLAN.md`. In revised-manuscript-only mode, do not create placeholder response text.
 
-Structure:
+Single-document text-response structure:
 1. **Short opener** — thank reviewers + 2-4 global resolutions
 2. **Per-reviewer numbered responses** — answer → evidence → implication
 3. **Short closing** — resolved / remaining / acceptance case
 
-Default reply pattern per issue:
-- Sentence 1: direct answer
-- Sentence 2-4: grounded evidence
-- Last sentence: implication for the paper
+For independent reviewer threads, give each reviewer a self-contained answer with no references that require reading another thread; skip the global opener and closing. Follow the venue's actual format.
+
+Default reply pattern per issue: direct answer → enough relevant, grounded evidence to resolve the concern → precise implication or authorized manuscript change. Do not impose a fixed sentence or evidence count.
 
 Heuristics from 5 successful rebuttals:
 - Evidence > assertion
@@ -176,17 +178,17 @@ Hard rules:
 - NEVER promise what user hasn't approved
 - If no strong evidence exists, say less not more
 
-Also generate `rebuttal/PASTE_READY.txt` (plain text, exact character count).
+Only for a single-document text response, generate `rebuttal/PASTE_READY.txt` (plain text, exact character count). A per-reviewer-thread response uses each self-contained reviewer file as its paste target. A revised-manuscript-only mode validates its PDF instead.
 
 Also generate `rebuttal/REVISION_PLAN.md` — the **overall revision checklist**.
 
-This document is the single source of truth for every paper revision promised (explicitly or implicitly) in the rebuttal draft. It exists so the author can track follow-through after the rebuttal is submitted, and so the commitment gate in Phase 5 has a concrete artifact to validate against.
+This document is the single source of truth for every paper revision promised in the response or implemented in a venue-permitted revised manuscript. It keeps follow-through and the Phase 5 commitment gate tied to actual artifacts.
 
 Structure:
 
 1. **Header**
-   - Paper title, venue, character limit, rebuttal round
-   - Links back to `ISSUE_BOARD.md`, `STRATEGY_PLAN.md`, `REBUTTAL_DRAFT_v1.md`
+   - Paper title, venue, applicable response and/or revised-paper limits, rebuttal round
+   - Links back to `ISSUE_BOARD.md`, `STRATEGY_PLAN.md`, and the actual response draft and/or revised manuscript
 
 2. **Overall checklist** — a single flat GitHub-style checklist covering **every** revision item, so the author can tick items off as they land in the camera-ready / revised PDF:
 
@@ -209,7 +211,7 @@ Structure:
 
 Rules for `REVISION_PLAN.md`:
 - Every checklist item must map to at least one `issue_id` from `ISSUE_BOARD.md`.
-- Every promise in `REBUTTAL_DRAFT_v1.md` that implies a paper edit must appear as a checklist item — if it is not in the plan, it is a commitment-gate violation.
+- Every promise in the actual response draft that implies a paper edit must appear as a checklist item; every implemented revised-manuscript edit must map to an issue or approved change. Missing mappings are commitment-gate violations.
 - Never add items that are not backed by the draft or by user-confirmed evidence.
 - On rerun / follow-up rounds, update checkbox state in place rather than regenerating from scratch.
 
@@ -218,10 +220,11 @@ Rules for `REVISION_PLAN.md`:
 Run all lints:
 1. **Coverage** — every issue maps to draft anchor
 2. **Provenance** — every factual sentence has source
-3. **Commitment** — promises are approved AND every paper-edit promise in the draft appears as a checklist item in `REVISION_PLAN.md` (and vice versa — no orphan items in the plan)
+3. **Commitment** — promises are approved, each paper-edit promise maps to `REVISION_PLAN.md`, and the plan agrees with any actual revised manuscript
 4. **Tone** — flag aggressive/submissive/evasive phrases
 5. **Consistency** — no contradictions across reviewer replies
-6. **Limit** — exact character count, compress if over (redundancy → friendly → opener → wording, never drop critical answers)
+6. **Limit** — exact text-field character/word count and/or revised-PDF page/format limits as applicable; compress without dropping critical answers or necessary evidence
+7. **Revision fidelity** — when a revised PDF is permitted, compile the actual source and compare its claims, numbers, section references, anonymity, and metadata with the response and `REVISION_PLAN.md`.
 
 ### Phase 6: Codex Reviewer Stress Test
 
@@ -232,8 +235,8 @@ spawn_agent:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
-    Stress-test this rebuttal draft:
-    [raw reviews + issue board + draft + venue rules]
+    Stress-test this response/revision set:
+    [raw reviews + issue board + response draft and/or revised PDF + venue rules]
 
     1. Unanswered or weakly answered concerns?
     2. Unsupported factual statements?
@@ -247,13 +250,15 @@ spawn_agent:
 
 Save full response to `rebuttal/MCP_STRESS_TEST.md`. If hard safety blocker → revise before finalizing.
 
-### Phase 7: Finalize — Two Versions
+Each external-model review call may wait at most 40 minutes; no separate total reviewer-wait cap is imposed. On timeout or backend unavailability, record the attempted backend, actual model if known, elapsed time, and `REVIEW_UNAVAILABLE`; do not repeatedly queue the same review. Perform Phase 5 checks locally and report that external review did not finish, never that it passed. Factual, venue, and authorization blockers remain blocking.
 
-Produce **two outputs** for different purposes:
+### Phase 7: Finalize the venue-permitted deliverables
+
+For a single-document text response, produce **two outputs** for different purposes:
 
 1. **`rebuttal/PASTE_READY.txt`** — the strict version
    - Plain text, exact character count, fits venue limit
-   - Ready to paste directly into OpenReview / CMT / HotCRP
+   - Ready to paste into the verified venue field
    - No markdown formatting, no extras
 
 2. **`rebuttal/REBUTTAL_DRAFT_rich.md`** — the extended version
@@ -262,13 +267,22 @@ Produce **two outputs** for different purposes:
    - Author can read this to understand the full reasoning, then manually decide what to keep/cut/rewrite
    - Useful for follow-up rounds — the extra material is pre-written
 
-3. Update `rebuttal/REBUTTAL_STATE.md`
-4. Refresh `rebuttal/REVISION_PLAN.md` so the overall checklist matches the final draft (add items, mark `already_done` as checked, carry forward any `pending` items)
+For per-reviewer-thread text responses, finalize one self-contained `Reviewer_<ID>_response.md` for each reviewer, with its own word/character count. If revised-manuscript or combined mode is permitted, produce the newly compiled paper PDF and issue-linked change summary; keep the submitted baseline intact. Do not fabricate paste-ready text for a revised-manuscript-only venue.
+
+Then:
+3. Update `rebuttal/REBUTTAL_STATE.md`.
+4. Refresh `rebuttal/REVISION_PLAN.md` so its statuses match the final response and/or revised PDF.
 5. Present to user:
-   - `PASTE_READY.txt` character count vs venue limit
-   - `REBUTTAL_DRAFT_rich.md` for review and manual editing
+   - The exact response text/files and their limits, when applicable
+   - The actual revised PDF, format/page check, and change summary, when applicable
    - `REVISION_PLAN.md` checklist — counts of pending / approved / deferred
    - Remaining risks + lines needing manual approval
+
+If `RENDER_HTML = true` and the **current** deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, run `/render-html "rebuttal/REBUTTAL_DRAFT_rich.md"` after finalizing that draft and **before** any Phase 7.5 publication. It uses the existing full review gate; do not render `PASTE_READY.txt` or the revised paper PDF to HTML. A render failure is non-blocking: log it and keep the venue-permitted response/PDF as the canonical outputs. Apply the same ordering to a changed rich draft during follow-up.
+
+### Phase 7.5: Authorized publication
+
+Publish response text and/or the revised PDF only if the venue permits those artifacts, the user authorized submission for this paper, and an authorized UI tool is actually available. Follow the shared protocol for form-answer preview, an archived placeholder-free fallback, at most five initial-window publication rounds counted across the whole response set, the final confirmed receipt at least 20 minutes before the deadline where feasible, and reopening the system to verify the visible result. Drafting permission alone is insufficient; if only one publication is allowed, wait for the user's confirmation. If no suitable UI tool exists or a permission check blocks it, provide ready artifacts and the user-facing steps; do not bypass access through raw requests or credentials.
 
 ### Phase 8: Follow-Up Rounds
 
@@ -281,20 +295,7 @@ When new reviewer comments arrive:
 5. Re-run safety lints
 6. Use Codex MCP reply for continuity if useful
 7. Rules: escalate technically not rhetorically; concede if reviewer is correct; stop arguing if reviewer is immovable and no new evidence exists
-
-### Phase 9: Render HTML view (auto, when `RENDER_HTML = true`, default)
-
-After Phase 6 (initial rebuttal) or Phase 8 (follow-up rounds) finalize `rebuttal/REBUTTAL_DRAFT_rich.md`, invoke:
-
-```
-/render-html "rebuttal/REBUTTAL_DRAFT_rich.md"
-```
-
-Full review gate (reviewer-facing pre-submission deliverable). Do NOT render `rebuttal/PASTE_READY.txt` (it's exact-character-count plain text by design).
-
-**Non-blocking**: if `/render-html` fails, log the failure and treat the rebuttal phase as complete — the `PASTE_READY.txt` and `REBUTTAL_DRAFT_rich.md` are the canonical outputs.
-
-Skip if `RENDER_HTML = false`.
+8. Count follow-up publication rounds separately from the five initial-window rounds, and show the delta reply to the user before posting under this paper's follow-up authorization.
 
 ## Key Rules
 
@@ -303,13 +304,13 @@ Skip if `RENDER_HTML = false`.
 - **Never overpromise.** Only promise what user explicitly approved.
 - **Full coverage.** Every reviewer concern tracked and accounted for.
 - **Preserve raw records.** Reviews and MCP outputs stored verbatim.
-- **Global + per-reviewer structure.** Shared concerns in opener.
+- **Venue-specific response structure.** A shared opener belongs in single-document mode; independent reviewer threads remain self-contained.
 - **Answer friendly reviewers too.** Reinforce supportive framing.
 - **Meta-reviewer closing.** Summarize resolved/remaining/why accept.
 - **Evidence > rhetoric.** Derivations and numbers over prose.
 - **Concede selectively.** Narrow honest concessions > broad denials.
 - **Don't waste space on unwinnable arguments.** Answer once, move on.
-- **Respect the limit.** Character budget is a hard constraint.
+- **Respect the limit.** Applicable text-field and revised-paper limits are hard constraints.
 - **Resume cleanly.** Continue from REBUTTAL_STATE.md on rerun.
 - **Anti-hallucination citations.** Any reference added must go through DBLP → CrossRef → [VERIFY].
 
