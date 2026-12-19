@@ -183,6 +183,8 @@ List every figure and table:
 | Table 2 | Theory comparison | Prior bounds vs. ours | manual | HIGH (theory papers) |
 ```
 
+For a planned 3D reconstruction, simulation, or qualitative result figure, identify whether each panel shows an actual experiment output, ground truth, reproducible synthetic scene, or a concept illustration. Name the source asset or mark it missing; do not put an evidence panel under `manual` without its source. When the project provides `3D-EXPERIMENT-FIGURES.md`, record its native-renderer/Blender route and the camera or comparison requirement in the figure plan. A method overview may combine evidence panels with schematic elements, but keep their identities distinct.
+
 **CRITICAL for Figure 1 / Hero Figure**: Describe in detail what the figure should contain, including:
 - Which methods are being compared
 - What the visual difference should demonstrate

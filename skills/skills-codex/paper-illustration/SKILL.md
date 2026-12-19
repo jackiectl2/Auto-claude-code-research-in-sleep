@@ -149,7 +149,7 @@ Generate publication-quality illustrations using a **multi-stage workflow** with
 | **Method illustrations** | Excellent | Conceptual diagrams, algorithm flowcharts |
 | **Conceptual figures** | Good | Comparison diagrams, taxonomy trees |
 
-**Not for:** Statistical plots (use `/paper-figure`), photo-realistic images
+**Not for:** Statistical plots (use `/paper-figure`), photo-realistic images, or experimental sample/reconstruction/result panels. Render the latter from actual outputs with the project's native renderer or `3D-EXPERIMENT-FIGURES.md` workflow; do not invent result pixels.
 
 ## Workflow: MUST EXECUTE ALL STEPS
 

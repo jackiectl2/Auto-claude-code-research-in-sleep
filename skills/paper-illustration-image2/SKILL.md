@@ -188,7 +188,7 @@ and a **local Codex app-server MCP bridge** as the raster renderer.
 | **Method illustrations** | Excellent | Conceptual diagrams, algorithm flowcharts |
 | **Conceptual figures** | Good | Comparison diagrams, taxonomy trees |
 
-**Not for:** Statistical plots (use `/paper-figure`), deterministic vector topology figures (prefer `/figure-spec`), photo-realistic scenes
+**Not for:** Statistical plots (use `/paper-figure`), deterministic vector topology figures (prefer `/figure-spec`), photo-realistic scenes, or experimental sample/reconstruction/result panels. Render the latter from actual outputs with the project's native renderer or `3D-EXPERIMENT-FIGURES.md` workflow; do not invent result pixels.
 
 ## Workflow: MUST EXECUTE ALL STEPS
 

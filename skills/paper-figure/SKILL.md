@@ -29,10 +29,11 @@ Generate all figures and tables for a paper based on: **$ARGUMENTS**
 | **Comparison tables** | ✅ Yes | LaTeX tables comparing prior bounds, method features, ablation results |
 | **Multi-panel figures** | ✅ Yes | Subfigure grids combining multiple plots (e.g., 3×3 dataset × method) |
 | **Architecture/pipeline diagrams** | ❌ No — manual | Model architecture, data flow diagrams, system overviews. At best can generate a rough TikZ skeleton, but **expect to draw these yourself** using tools like draw.io, Figma, or TikZ |
-| **Generated image grids** | ❌ No — manual | Grids of generated samples (e.g., GAN/diffusion outputs). These come from running your model, not from this skill |
-| **Photographs / screenshots** | ❌ No — manual | Real-world images, UI screenshots, qualitative examples |
+| **Experimental image grids** | ⚠️ Source-bound | Samples, reconstructions, ground truth, and comparisons come from actual model/data outputs. Render them through the project's reproducible figure workflow if one exists; never synthesize evidence with an image generator |
+| **Photographs / screenshots** | ⚠️ Source-bound | Preserve actual captures and their provenance; layout and annotation may be automated |
+| **3D experimental renders** | ⚠️ Project workflow | If `3D-EXPERIMENT-FIGURES.md` exists, use its Blender/native-renderer route only when useful and when actual source assets exist; preserve camera, scene, and script provenance |
 
-**In practice:** For a typical ML paper, this skill handles ~60% of figures (all data plots + tables). The remaining ~40% (hero figure, architecture diagram, qualitative results) need to be created manually and placed in `figures/` before running `/paper-write`. The skill will detect these as "existing figures" and preserve them.
+**In practice:** This skill generates data plots and tables. For other figures, preserve existing assets and use the project's applicable figure workflow; missing experimental assets remain missing, rather than being replaced by generated illustrations.
 
 ## Constants
 
@@ -69,6 +70,7 @@ Identify:
 - Which figures can be auto-generated from data
 - Which need manual creation (architecture diagrams, etc.)
 - Which are comparison tables (generate as LaTeX)
+- Which qualitative/3D evidence figures require actual source assets and the project's `3D-EXPERIMENT-FIGURES.md` workflow. Pass these to the `/paper-writing` evidence route; do not count them as completed plots or replace them with generated illustrations.
 
 ### Step 2: Set Up Plotting Environment
 

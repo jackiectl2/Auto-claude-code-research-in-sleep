@@ -307,6 +307,8 @@ Invoke `/paper-figure` to generate data-driven plots and tables:
 
 > **Scope:** `paper-figure` covers data plots and comparison tables. Architecture diagrams, pipeline figures, and method illustrations are handled in Phase 2b below.
 
+**Actual 3D evidence route (independent of `ILLUSTRATION`):** For reconstruction, simulation, novel-view, or other 3D result panels, use the project's `3D-EXPERIMENT-FIGURES.md` when present. First locate the actual model output, scene, input, and ground truth or mark a missing source. When useful, have the executor script Blender or the project's native renderer to produce reproducible views, comparison grids, and documented scene/camera settings. An `illustration: false` choice does not disable this evidence route. Include verified renders in `figures/` and the paper plan before Phase 3. Phase 2b may compose those existing renders with schematic elements through a reproducible layout; neither Gemini nor Codex image generation may redraw, alter, invent, or replace experimental result panels. If the source or faithful render is unavailable, retain a visible missing-figure item rather than claiming that panel is complete.
+
 #### Phase 2b: Architecture & Illustration Generation
 
 **Skip this step entirely if `illustration: false`.**
@@ -329,7 +331,7 @@ If `— style-ref: <source>` was passed and the helper succeeded above, append `
 /paper-illustration "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
 ```
 - Claude plans → Gemini optimizes → Nano Banana Pro renders → Claude reviews (score ≥ 9)
-- Best for: qualitative method illustrations, natural-style diagrams, result grids
+- Best for: conceptual method illustrations and natural-style diagrams; never use generated pixels as experimental result grids
 - Output: `figures/ai_generated/*.png`
 - Requires `GEMINI_API_KEY` environment variable
 
@@ -352,7 +354,7 @@ If `— style-ref: <source>` was passed and the helper succeeded above, append `
 - **Prerequisites** (beyond ARIS's standard Claude Code + Codex coexistence): the local Codex app-server must be signed in (`codex debug app-server send-message-v2 "ping"` succeeds), and the dedicated MCP bridge must be registered — see `mcp-servers/codex-image2/README.md` for the one-time `claude mcp add` command. Delegate the preflight to `/paper-illustration-image2` (which resolves the helper via the canonical chain), or invoke the helper directly via the shim at `tools/paper_illustration_image2.py preflight --workspace .` to confirm before relying on this path.
 - **Experimental**: this renderer shells through the Codex debug app-server, which Codex documents as an unstable surface. Prefer `figurespec` or `gemini` for production submission flows until `codex-image2` stabilizes.
 
-**When `illustration: false`** — skip entirely. All non-data figures must be created manually (draw.io, Figma, TikZ) and placed in `figures/` before Phase 3.
+**When `illustration: false`** — skip the conceptual illustration generators. Source-backed 3D evidence remains on the Blender/native-renderer route above; any remaining concept diagrams may be created manually and placed in `figures/` before Phase 3.
 
 **Choosing the right mode:**
 - Formal architecture / workflow / topology figures → `figurespec` (default)
@@ -369,10 +371,12 @@ These are complementary, not mutually exclusive: you can run multiple generators
 📊 Figures complete:
 - Data plots (auto, Phase 2): [list]
 - Architecture/illustrations (auto, Phase 2b, mode=<illustration>): [list]
+- 3D experimental renders (verified source + reproducible renderer): [list or missing sources]
 - Manual (need your input): [list]
 - LaTeX snippets: figures/latex_includes.tex
 
-[If manual figures needed]: Please add them to figures/ before I proceed.
+[If required source assets are missing]: Please provide their location before I claim the evidence figure is complete.
+[If concept figures are reserved for manual design]: Please add them to figures/ before Phase 3.
 [If all auto]: Shall I proceed with LaTeX writing?
 ```
 
@@ -909,7 +913,7 @@ or directly if `assurance=draft`)
 
 ## Next Steps
 - [ ] Visual inspection of PDF
-- [ ] Add any missing manual figures
+- [ ] Resolve missing source-backed figures or manual concept figures
 - [ ] Submit to [venue] via OpenReview / CMT / HotCRP
 ```
 
@@ -925,7 +929,7 @@ or directly if `assurance=draft`)
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 - **Don't skip phases.** Each phase builds on the previous one — skipping leads to errors.
 - **Checkpoint between phases** when AUTO_PROCEED=false. Present results and wait for approval.
-- **Manual figures first.** If the paper needs architecture diagrams or qualitative results, the user must provide them before Phase 3.
+- **Source-backed figures first.** When actual qualitative or 3D result assets exist, the executor creates their reproducible renders before Phase 3 using the project's figure workflow. Ask the user for missing source assets or for concept figures explicitly reserved for manual design.
 - **Compilation must succeed** before entering the improvement loop. Fix all errors first.
 - **Preserve all PDFs.** The user needs round0/round1/round2 for comparison.
 - **Document everything.** The pipeline report should be self-contained.
