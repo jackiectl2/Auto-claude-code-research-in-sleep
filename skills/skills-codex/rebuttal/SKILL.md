@@ -60,7 +60,7 @@ Workflow 4:   rebuttal (post-submission external reviews)
 - **AUTO_EXPERIMENT = false** — Generic fallback. Under the shared protocol, enable the evidence sprint when the venue permits new results and this rebuttal request authorizes the current Neda allocation; show estimates before submitting ready jobs. Otherwise present evidence gaps without running jobs.
 - **QUICK_MODE = false** — When `true`, only run Phase 0-3 (parse reviews, atomize concerns, build strategy). Outputs `ISSUE_BOARD.md` + `STRATEGY_PLAN.md` and stops — no drafting, no stress test. Useful for quickly understanding what reviewers want before deciding how to respond.
 - **REBUTTAL_DIR = `rebuttal/`**
-- **RENDER_HTML = true** — When `true` (default) and the current deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, render that current draft before the corresponding publication via `/render-html`. Uses the existing full review gate. Plain-text `PASTE_READY.txt` and the revised paper PDF are not rendered to HTML. Set `false` to skip. Rendering failures remain non-blocking.
+- **RENDER_HTML = true** — When `true` (default) and the current deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, render that current draft before the corresponding publication via `/render-html`. Uses the existing full review gate. The exact submission-field source `PASTE_READY.txt` and revised paper PDF are not rendered to HTML. Set `false` to skip. Rendering failures remain non-blocking.
 
 > Override: `/rebuttal "paper/" — venue: NeurIPS, character limit: 5000`
 
@@ -178,7 +178,7 @@ Hard rules:
 - NEVER promise what user hasn't approved
 - If no strong evidence exists, say less not more
 
-Only for a single-document text response, generate `rebuttal/PASTE_READY.txt` (plain text, exact character count). A per-reviewer-thread response uses each self-contained reviewer file as its paste target. A revised-manuscript-only mode validates its PDF instead.
+Only for a single-document text response, generate `rebuttal/PASTE_READY.txt` (the exact venue-field source, with its actual markup if supported, and an exact character count). A per-reviewer-thread response uses each self-contained reviewer file as its paste target. A revised-manuscript-only mode validates its PDF instead.
 
 Also generate `rebuttal/REVISION_PLAN.md` — the **overall revision checklist**.
 
@@ -256,10 +256,10 @@ Each external-model review call may wait at most 40 minutes; no separate total r
 
 For a single-document text response, produce **two outputs** for different purposes:
 
-1. **`rebuttal/PASTE_READY.txt`** — the strict version
-   - Plain text, exact character count, fits venue limit
-   - Ready to paste into the verified venue field
-   - No markdown formatting, no extras
+1. **`rebuttal/PASTE_READY.txt`** — exact submission-field source
+   - Count the actual characters/words including any markup; fit the venue limit
+   - Use plain text unless the verified field supports and legibly renders Markdown/LaTeX tables or other needed formatting
+   - Ready to paste into the verified venue field; no internal notes or extras
 
 2. **`rebuttal/REBUTTAL_DRAFT_rich.md`** — the extended version
    - Same structure but with **more detail**: fuller explanations, additional evidence, optional paragraphs
@@ -267,7 +267,7 @@ For a single-document text response, produce **two outputs** for different purpo
    - Author can read this to understand the full reasoning, then manually decide what to keep/cut/rewrite
    - Useful for follow-up rounds — the extra material is pre-written
 
-For per-reviewer-thread text responses, finalize one self-contained `Reviewer_<ID>_response.md` for each reviewer, with its own word/character count. If revised-manuscript or combined mode is permitted, produce the newly compiled paper PDF and issue-linked change summary; keep the submitted baseline intact. Do not fabricate paste-ready text for a revised-manuscript-only venue.
+For per-reviewer-thread text responses, finalize one self-contained `Reviewer_<ID>_response.md` for each reviewer, using that field's verified formatting syntax and its own word/character count. If revised-manuscript or combined mode is permitted, produce the newly compiled paper PDF and issue-linked change summary; keep the submitted baseline intact. Do not fabricate paste-ready text for a revised-manuscript-only venue.
 
 Then:
 3. Update `rebuttal/REBUTTAL_STATE.md`.
@@ -278,7 +278,7 @@ Then:
    - `REVISION_PLAN.md` checklist — counts of pending / approved / deferred
    - Remaining risks + lines needing manual approval
 
-If `RENDER_HTML = true` and the **current** deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, run `/render-html "rebuttal/REBUTTAL_DRAFT_rich.md"` after finalizing that draft and **before** any Phase 7.5 publication. It uses the existing full review gate; do not render `PASTE_READY.txt` or the revised paper PDF to HTML. A render failure is non-blocking: log it and keep the venue-permitted response/PDF as the canonical outputs. Apply the same ordering to a changed rich draft during follow-up.
+If `RENDER_HTML = true` and the **current** deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, run `/render-html "rebuttal/REBUTTAL_DRAFT_rich.md"` after finalizing that draft and **before** any Phase 7.5 publication. It uses the existing full review gate; do not render `PASTE_READY.txt` or the revised paper PDF to HTML. Local HTML does not verify the submission system's Markdown/LaTeX rendering; inspect the actual response preview separately under the shared protocol. A render failure is non-blocking: log it and keep the venue-permitted response/PDF as the canonical outputs. Apply the same ordering to a changed rich draft during follow-up.
 
 ### Phase 7.5: Authorized publication
 
