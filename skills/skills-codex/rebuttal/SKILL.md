@@ -20,7 +20,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, WebSearch, WebFetc
 
 Prepare and maintain a grounded, venue-compliant rebuttal for: **$ARGUMENTS**
 
-At Phase 0, read the shared [Author response and revision protocol](references/author-response-protocol.md). It provides this fork's venue verification, project-compute, writing, revised-manuscript, reviewer-timeout, and authorized-publication rules. Resume existing `REBUTTAL_STATE.md`; do not start the paper-final-review workflow merely to borrow its prose principles. Preserve this Codex skill's reviewer routing.
+At Phase 0, read the shared [Author response and revision protocol](references/author-response-protocol.md). If the project root contains `REBUTTAL-PREFERENCES.md`, read that optional project policy too. Without it, use the generic skill and the project's existing instructions; do not assume personal preferences. Resume existing `REBUTTAL_STATE.md` and preserve this Codex skill's reviewer routing.
 
 ## Scope
 
@@ -53,11 +53,11 @@ Workflow 4:   rebuttal (post-submission external reviews)
 - **DELIVERABLE_MODE = `venue_verified`** — Determine `text_response`, `revised_manuscript`, or `combined` from the actual venue process.
 - **VENUE_MODE = `venue_verified`** — For text responses, determine one shared document or independent per-reviewer threads from the official interface before drafting.
 - **REVIEWER_MODEL = `gpt-6-astra`** — Used via Codex MCP for internal stress-testing.
-- **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh stress tester. Use `--reviewer: oracle-pro` only when explicitly requested. If the selected backend is unavailable or times out, record `REVIEW_UNAVAILABLE` and follow the 40-minute self-check fallback; do not silently switch backends or repeatedly queue the same review. See `../shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh stress tester. Use `--reviewer: oracle-pro` only when explicitly requested. If the selected backend is unavailable or times out, record `REVIEW_UNAVAILABLE` and perform the generic self-check fallback under the applicable wait rule; do not silently switch backends or repeatedly queue the same review. See `../shared-references/reviewer-routing.md`.
 - **MAX_INTERNAL_DRAFT_ROUNDS = 2** — draft → lint → revise.
 - **MAX_STRESS_TEST_ROUNDS = 1** — One Codex MCP critique round.
 - **MAX_FOLLOWUP_ROUNDS = 3** — per reviewer thread.
-- **AUTO_EXPERIMENT = false** — Generic fallback. Under the shared protocol, enable the evidence sprint when the venue permits new results and this rebuttal request authorizes the current Neda allocation; show estimates before submitting ready jobs. Otherwise present evidence gaps without running jobs.
+- **AUTO_EXPERIMENT = false** — Generic fallback. At Phase 0, set this to `true` only when the venue permits new results and the current request or optional project policy authorizes the work and resources. Otherwise present evidence gaps without running jobs.
 - **QUICK_MODE = false** — When `true`, only run Phase 0-3 (parse reviews, atomize concerns, build strategy). Outputs `ISSUE_BOARD.md` + `STRATEGY_PLAN.md` and stops — no drafting, no stress test. Useful for quickly understanding what reviewers want before deciding how to respond.
 - **REBUTTAL_DIR = `rebuttal/`**
 - **RENDER_HTML = true** — When `true` (default) and the current deliverable includes `rebuttal/REBUTTAL_DRAFT_rich.md`, render that current draft before the corresponding publication via `/render-html`. Uses the existing full review gate. The exact submission-field source `PASTE_READY.txt` and revised paper PDF are not rendered to HTML. Set `false` to skip. Rendering failures remain non-blocking.
@@ -86,7 +86,7 @@ Three hard gates — if any fails, do NOT finalize:
 
 ### Phase 0: Resume or Initialize
 
-1. Read the shared protocol and project entrance/status/compute files. Ask whether to change current Neda CPU/GPU limits for this response/revision phase; if unanswered, continue under recorded project limits.
+1. Read the shared generic protocol and available project entrance/status/compute files. If `REBUTTAL-PREFERENCES.md` exists at the project root, read and apply it. Use recorded resource limits unless the user's current instruction or applicable project policy changes them.
 2. If `rebuttal/REBUTTAL_STATE.md` exists → resume from recorded phase; otherwise → create `rebuttal/` and initialize needed documents.
 3. Load the reviewer-visible submitted PDF, reviews, official venue rules, verified evidence, and this paper's submission authorization. Select `DELIVERABLE_MODE` before drafting or revising the manuscript.
 
@@ -118,7 +118,7 @@ Create `rebuttal/STRATEGY_PLAN.md`.
 2. Choose **response mode** per issue
 3. When a text response is required, build its character/word budget. Apply the separate venue page/format limits to a revised manuscript.
 4. Identify **blocked claims** (ungrounded or unapproved)
-5. Rank all issues by decision impact, response feasibility, remaining time, and compute. Briefly tell the user reviewer stances, all prioritized issues, pivotal concerns, evidence gaps, and a qualified outlook; do not fabricate an acceptance probability.
+5. Rank issues by decision impact, response feasibility, remaining time, and available resources. Present the strategy at a useful level of detail, including any additional reporting requirements in the optional project preference; do not fabricate an acceptance probability.
 6. If unresolved blockers → pause and present to user
 
 **QUICK_MODE exit**: If `QUICK_MODE = true`, stop here. Present `ISSUE_BOARD.md` + `STRATEGY_PLAN.md` to the user and summarize: how many issues per reviewer, shared vs unique concerns, recommended priorities, and evidence gaps. The user can then decide to continue with full rebuttal (`/rebuttal — quick mode: false`) or write manually.
@@ -134,7 +134,7 @@ If the strategy plan identifies issues that require new empirical evidence (tagg
    - Success criterion (what result would satisfy the reviewer)
    - Estimated CPU/GPU hours, elapsed time, chance of finishing before the deadline, and any actual paid cost
 
-2. If the venue permits new results and the current Neda authorization covers the work, invoke `/experiment-bridge` with the mini plan without another approval:
+2. If the venue permits new results and the current request or project policy authorizes the needed resources, invoke `/experiment-bridge` with the mini plan under that authorization:
    ```
    /experiment-bridge "rebuttal/REBUTTAL_EXPERIMENT_PLAN.md"
    ```
@@ -250,7 +250,7 @@ spawn_agent:
 
 Save full response to `rebuttal/MCP_STRESS_TEST.md`. If hard safety blocker → revise before finalizing.
 
-Each external-model review call may wait at most 40 minutes; no separate total reviewer-wait cap is imposed. On timeout or backend unavailability, record the attempted backend, actual model if known, elapsed time, and `REVIEW_UNAVAILABLE`; do not repeatedly queue the same review. Perform Phase 5 checks locally and report that external review did not finish, never that it passed. Factual, venue, and authorization blockers remain blocking.
+Use the reviewer backend's wait rule and any applicable project preference. On timeout or backend unavailability, record the attempted backend, actual model if known, elapsed time, and `REVIEW_UNAVAILABLE`; do not repeatedly queue the same review. Perform Phase 5 checks locally and report that external review did not finish, never that it passed. Factual, venue, and authorization blockers remain blocking.
 
 ### Phase 7: Finalize the venue-permitted deliverables
 
@@ -282,7 +282,7 @@ If `RENDER_HTML = true` and the **current** deliverable includes `rebuttal/REBUT
 
 ### Phase 7.5: Authorized publication
 
-Publish response text and/or the revised PDF only if the venue permits those artifacts, the user authorized submission for this paper, and an authorized UI tool is actually available. Follow the shared protocol for form-answer preview, an archived placeholder-free fallback, at most five initial-window publication rounds counted across the whole response set, the final confirmed receipt at least 20 minutes before the deadline where feasible, and reopening the system to verify the visible result. Drafting permission alone is insufficient; if only one publication is allowed, wait for the user's confirmation. If no suitable UI tool exists or a permission check blocks it, provide ready artifacts and the user-facing steps; do not bypass access through raw requests or credentials.
+Publish response text and/or the revised PDF only if the venue permits those artifacts, the user authorized submission for this paper, and an authorized UI tool is actually available. Follow the shared protocol for submission preview and reopening the system to verify the visible result, plus any publication-round or deadline target in an optional project preference. Drafting permission alone is insufficient; if only one publication is allowed, wait for the user's confirmation. If no suitable UI tool exists or a permission check blocks it, provide ready artifacts and the user-facing steps; do not bypass access through raw requests or credentials.
 
 ### Phase 8: Follow-Up Rounds
 
@@ -295,7 +295,7 @@ When new reviewer comments arrive:
 5. Re-run safety lints
 6. Use Codex MCP reply for continuity if useful
 7. Rules: escalate technically not rhetorically; concede if reviewer is correct; stop arguing if reviewer is immovable and no new evidence exists
-8. Count follow-up publication rounds separately from the five initial-window rounds, and show the delta reply to the user before posting under this paper's follow-up authorization.
+8. Apply any optional project preference for follow-up publication counting and user preview; post only under this paper's follow-up authorization.
 
 ## Key Rules
 
