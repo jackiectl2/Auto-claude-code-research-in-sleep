@@ -13,6 +13,9 @@ ALIASES = {"gemini": "antigravity", "claude": "claude-code", "claude-review": "c
 BACKENDS = {"codex", "antigravity", "grok", "claude-code"}
 LEGACY_BACKENDS = {"oracle-pro", "agy", "manual", "copilot", "copilot-native"}
 HOSTS = {"codex", "claude-code", "copilot"}
+CODEX_PHASES = {"literature", "brainstorm_primary", "brainstorm_secondary", "triage",
+                "discovery", "forensics", "final"}
+PROFILES = {"research", "idea_creator", "paper"} | CODEX_PHASES
 TOOLS = {
     "antigravity": ("mcp__antigravity__antigravity", "mcp__antigravity__antigravity-reply"),
     "grok": ("mcp__grok__grok", "mcp__grok__grok-reply"),
@@ -68,6 +71,31 @@ def _config(project: str | Path) -> dict:
     return config
 
 
+def _codex_profile(project: str | Path, profile: str | None) -> dict:
+    """Keep direct CLI options separate from other providers' reviewer settings."""
+    path = Path(project) / ".aris" / "codex-cli-review.json"
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        config = {}
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"invalid Codex CLI config {path}: {exc}") from exc
+    if not isinstance(config, dict) or config.get("transport", "exec") != "exec":
+        raise ValueError("Codex requires direct exec transport")
+    count = config.get("max_parallel", 4)
+    if type(count) is not int or not 1 <= count <= 32:
+        raise ValueError("max_parallel must be an integer from 1 to 32")
+    profiles = config.get("profiles", {})
+    if not isinstance(profiles, dict):
+        raise ValueError("Codex CLI profiles must be an object")
+    if profile not in CODEX_PHASES:
+        return {}
+    selected = profiles.get(profile)
+    if not isinstance(selected, dict) or not selected.get("model") or not selected.get("effort"):
+        raise ValueError(f"missing model/effort for Codex CLI profile {profile}")
+    return selected
+
+
 def resolve_route(
     project: str | Path,
     host: str,
@@ -87,7 +115,7 @@ def resolve_route(
         raise ValueError(f"unknown host: {host!r}")
     if tier not in {"deep", "regular"}:
         raise ValueError(f"unknown review tier: {tier!r}")
-    if profile not in {None, "idea_creator", "paper"}:
+    if profile is not None and profile not in PROFILES:
         raise ValueError(f"unknown reviewer profile: {profile!r}")
     config = _config(project)
     default = _backend(default_reviewer) if default_reviewer is not None else "codex"
@@ -96,6 +124,8 @@ def resolve_route(
     source = "inline" if reviewer is not None else "project" if config else "host-default"
     options = config if backend == project_backend else {}
     profile_options = options.get("profiles", {}).get(profile, {}) if profile else {}
+    if backend == "codex":
+        profile_options = _codex_profile(project, profile) or profile_options
     selected_model = model if model is not None else profile_options.get("model", options.get("model"))
     selected_effort = effort if effort is not None else profile_options.get("effort", options.get("effort"))
     for field, value in (("model", selected_model), ("effort", selected_effort)):
@@ -107,16 +137,14 @@ def resolve_route(
     if backend in LEGACY_BACKENDS:
         transport = "legacy"
     elif backend == "codex":
-        selected_model = selected_model or "gpt-6-astra"
-        selected_effort = selected_effort or ("ultra" if tier == "deep" else "xhigh")
+        if selected_model in (None, "aris-default"):
+            selected_model = "gpt-6-astra"
+        if selected_effort in (None, "aris-default"):
+            selected_effort = "ultra" if tier == "deep" else "xhigh"
         if selected_effort not in {"high", "xhigh", "max", "ultra"}:
             raise ValueError("Codex reviewer effort must be high, xhigh, max, or ultra")
-        if host == "codex":
-            transport = "native"
-            fresh_tool, continuation_tool = "spawn_agent", "send_input"
-        else:
-            transport = "codex-mcp"
-            fresh_tool, continuation_tool = "mcp__codex__codex", "mcp__codex__codex-reply"
+        transport = "exec"
+        fresh_tool, continuation_tool = "codex exec", "codex exec resume"
     elif backend == "antigravity":
         selected_model = selected_model or "gemini-4-argon-high"
         selected_effort = selected_effort or "high"
@@ -149,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--host", choices=sorted(HOSTS), required=True)
     parser.add_argument("--tier", choices=("deep", "regular"), default="deep")
-    parser.add_argument("--profile", choices=("idea_creator", "paper"))
+    parser.add_argument("--profile", choices=sorted(PROFILES))
     parser.add_argument("--reviewer")
     parser.add_argument("--model")
     parser.add_argument("--effort")

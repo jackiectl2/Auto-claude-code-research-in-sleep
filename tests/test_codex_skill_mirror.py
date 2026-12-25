@@ -24,12 +24,12 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def has_spawn_agent_block(text: str) -> bool:
-    return re.search(r"(?m)^\s*spawn_agent:", text) is not None
+def has_fresh_cli_block(text: str) -> bool:
+    return re.search(r"(?m)^\s*codex exec:", text) is not None
 
 
-def has_send_input_block(text: str) -> bool:
-    return re.search(r"(?m)^\s*send_input:", text) is not None
+def has_resume_cli_block(text: str) -> bool:
+    return re.search(r"(?m)^\s*codex exec resume:", text) is not None
 
 
 def test_codex_skill_set_matches_mainline() -> None:
@@ -124,6 +124,12 @@ def test_codex_render_html_strips_bom_frontmatter() -> None:
     assert module.strip_frontmatter(markdown) == "# Body\n"
 
 
+def test_mainline_codex_calls_do_not_require_mcp() -> None:
+    for p in MAIN_SKILLS.glob("*/SKILL.md"):
+        assert "mcp__codex__codex" not in read(p), p
+        assert "claude mcp add codex " not in read(p), p
+
+
 def test_codex_reviewer_contract_partition() -> None:
     codex_names = skill_names(CODEX_SKILLS)
     single_round: set[str] = set()
@@ -132,8 +138,9 @@ def test_codex_reviewer_contract_partition() -> None:
 
     for name in codex_names:
         text = read(CODEX_SKILLS / name / "SKILL.md")
-        spawn = has_spawn_agent_block(text)
-        send = has_send_input_block(text)
+        assert not re.search(r"(?m)^\s*(spawn_agent|send_input):", text)
+        spawn = has_fresh_cli_block(text)
+        send = has_resume_cli_block(text)
         if spawn and send:
             multi_round.add(name)
         elif spawn:
@@ -149,15 +156,15 @@ def test_codex_reviewer_contract_partition() -> None:
 
     for name in multi_round:
         text = read(CODEX_SKILLS / name / "SKILL.md")
-        assert has_spawn_agent_block(text)
-        assert has_send_input_block(text)
+        assert has_fresh_cli_block(text)
+        assert has_resume_cli_block(text)
         assert re.search(r"(?m)^\s*(target|id|agent_id):\s*\[saved", text) is not None
         assert "saved" in text or "same reviewer" in text or "same agent" in text
 
     for name in non_reviewer:
         text = read(CODEX_SKILLS / name / "SKILL.md")
-        assert not has_spawn_agent_block(text)
-        assert not has_send_input_block(text)
+        assert not has_fresh_cli_block(text)
+        assert not has_resume_cli_block(text)
 
 
 def test_codex_review_assurance_is_explicit_and_honest() -> None:

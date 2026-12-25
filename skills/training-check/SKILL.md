@@ -2,13 +2,13 @@
 name: training-check
 description: Periodically check WandB metrics during training to catch problems early (NaN, loss divergence, idle GPUs). Avoids wasting GPU hours on broken runs. Use when training is running and you want automated health checks.
 argument-hint: "[wandb-run-path]"
-allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__codex__codex, mcp__codex__codex-reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Training Check
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -34,7 +34,7 @@ Periodically read WandB metrics during training to catch problems early. Do not 
 
 - WANDB_ENTITY and WANDB_PROJECT: read from CLAUDE.md or passed as argument (format: `entity/project/run_id`)
 - CHECK_INTERVAL: starts at 10 minutes, then gradually increases if consistently healthy: 10 min → 20 min → 30 min → 60 min (cap)
-- REVIEWER_MODEL = `gpt-6-sol` — used via Codex MCP for ambiguous cases only
+- REVIEWER_MODEL = `gpt-6-sol` — used via Codex CLI for ambiguous cases only
 
 ## When to Use
 
@@ -85,7 +85,7 @@ Only escalate to Codex when the signal is ambiguous. For clearly good or clearly
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   prompt: |

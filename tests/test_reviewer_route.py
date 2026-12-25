@@ -16,17 +16,53 @@ def configure(project, **config):
     (directory / "reviewer.json").write_text(json.dumps(config))
 
 
-@pytest.mark.parametrize("host,transport", [("codex", "native"), ("claude-code", "codex-mcp"), ("copilot", "codex-mcp")])
+@pytest.mark.parametrize("host", ["codex", "claude-code", "copilot"])
 @pytest.mark.parametrize("tier,effort", [("deep", "ultra"), ("regular", "xhigh")])
-def test_host_defaults(tmp_path, host, transport, tier, effort):
+def test_host_defaults(tmp_path, host, tier, effort):
     route = resolve_route(tmp_path, host, tier)
     assert route["backend"] == "codex"
-    assert route["transport"] == transport
+    assert route["transport"] == "exec"
     assert route["source"] == "host-default"
     assert route["model"] == "gpt-6-astra"
     assert route["effort"] == effort
-    assert route["fresh_tool"] == ("spawn_agent" if host == "codex" else "mcp__codex__codex")
-    assert route["continuation_tool"] == ("send_input" if host == "codex" else "mcp__codex__codex-reply")
+    assert route["fresh_tool"] == "codex exec"
+    assert route["continuation_tool"] == "codex exec resume"
+
+
+@pytest.mark.parametrize("profile", [
+    "literature", "brainstorm_primary", "brainstorm_secondary", "triage", "discovery", "forensics", "final",
+])
+def test_codex_cli_phase_profiles(tmp_path, profile):
+    configure(tmp_path, backend="codex", model="custom-main", effort="high",
+              profiles={"paper": {"model": "custom-paper", "effort": "max"}})
+    path = tmp_path / ".aris/codex-cli-review.json"
+    path.write_text(json.dumps({"transport": "exec", "max_parallel": 4, "profiles": {
+        profile: {"model": "custom-" + profile, "effort": "xhigh"}
+    }}))
+    route = resolve_route(tmp_path, "claude-code", profile=profile)
+    assert (route["model"], route["effort"], route["transport"]) == ("custom-" + profile, "xhigh", "exec")
+    assert resolve_route(tmp_path, "codex", profile="research")["model"] == "custom-main"
+    assert resolve_route(tmp_path, "codex", profile="paper")["model"] == "custom-paper"
+    assert resolve_route(tmp_path, "codex", profile=profile, model="explicit")["model"] == "explicit"
+    assert resolve_route(tmp_path, "codex", profile=profile, reviewer="grok")["model"] == "grok-4.7"
+
+
+def test_old_codex_cli_config_and_aris_defaults(tmp_path):
+    configure(tmp_path, backend="codex", model="aris-default", effort="aris-default")
+    (tmp_path / ".aris/codex-cli-review.json").write_text('{"max_parallel": 2, "scope": "one-shot"}')
+    route = resolve_route(tmp_path, "claude-code", tier="regular")
+    assert (route["transport"], route["model"], route["effort"]) == ("exec", "gpt-6-astra", "xhigh")
+    with pytest.raises(ValueError, match="missing model/effort"):
+        resolve_route(tmp_path, "claude-code", profile="triage")
+
+
+@pytest.mark.parametrize("value", ['{', '[]', '{"transport": "mcp"}', '{"max_parallel": 0}', '{"profiles": 3}'])
+def test_codex_cli_config_invalid_only_for_codex(tmp_path, value):
+    configure(tmp_path, backend="codex")
+    (tmp_path / ".aris/codex-cli-review.json").write_text(value)
+    with pytest.raises(ValueError):
+        resolve_route(tmp_path, "claude-code")
+    assert resolve_route(tmp_path, "claude-code", reviewer="claude-code")["transport"] == "mcp"
 
 
 def test_priority_and_same_provider_options(tmp_path):

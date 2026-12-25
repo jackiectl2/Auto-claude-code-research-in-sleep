@@ -2,14 +2,16 @@
 name: idea-creator
 description: Generate and rank research ideas given a broad direction. Use when user says "找idea", "brainstorm ideas", "generate research ideas", "what can we work on", or wants to explore a research area for publishable directions.
 argument-hint: "[research-direction]"
-allowed-tools: Bash(*), Read, Write, Grep, Glob, WebSearch, WebFetch, Agent(aris-fanout-leaf), Skill, mcp__codex__codex, mcp__codex__codex-reply, mcp__manual_review__review, mcp__manual_review__review_reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, Grep, Glob, WebSearch, WebFetch, Agent(aris-fanout-leaf), Skill, mcp__manual_review__review, mcp__manual_review__review_reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Research Idea Creator
 
-> **Idea Creator reviewer profile:** resolve the primary Codex thread with `--profile idea_creator`; its Phase 4 triage reply inherits that thread. The separate second candidate-generation thread uses the explicit model and effort below.
+> **When .aris/discovery.json exists:** Read DISCOVERY.md and resolve the effective RUN before Phase 0. Project routing supersedes the provider examples below. Use the selected Wiki analysis and landscape workers independently. Preserve ARIS evidence, fan-out, coverage, feasibility and verdict checks.
+
+> **Idea Creator reviewer profile:** resolve the primary Codex thread with `--profile idea_creator`; use a fresh context for triage. The separate second candidate-generation thread uses the explicit model and effort below.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -31,20 +33,26 @@ Reviewer overrides apply to Phase 4 and reviewer-bearing children. Phase 2
 brainstorming and native lens workers keep their existing generation model; do
 not pass a selected MCP reviewer model into a native generation call.
 
-- **PILOT_MAX_HOURS = 16** — Maximum estimated wall-clock runtime for one pilot. If longer, redesign the diagnostic or flag "needs manual pilot".
-- **PILOT_TIMEOUT_HOURS = 24** — Pilot-level fallback timeout, not a guaranteed Slurm allocation; stop a pilot that actually runs longer and collect partial results.
+- **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot. If longer, redesign the diagnostic or flag "needs manual pilot".
+- **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not a guaranteed Slurm allocation; stop a pilot that actually runs longer and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Request one or two GPUs according to the target model's memory and measured parallel benefit; do not default to one solely to save time or GPUs.
-- **MAX_PILOT_IDEAS = 3** — Pilot at most 3 ideas; schedule them within the project's GPU concurrency limit. Additional ideas are validated on paper only.
-- **MAX_TOTAL_GPU_HOURS = 196** — Total budget across all pilots; count GPU allocation multiplied by actual running hours.
-- **REVIEWER_MODEL = `gpt-6-sol`** — Primary Codex thread, `high`; generation keeps its existing model. Review models come from the selected route. For manual review, require a recognized actual reviewer model different from the actual executor family; never infer the executor family from the Claude Code host.
-- **REVIEWER_BACKEND = `codex`** — Default: Codex MCP. Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
+- **MAX_PILOT_IDEAS = 10** — Select distinct ideas by pipeline effort (lite 2-4, balanced 3-5, max 5-6, beast 8-10). These are planning ranges. Do not fill slots mechanically. Stagger within project limits and count retries and resumed runs against the same GPU-hour budget.
+- **MAX_TOTAL_GPU_HOURS = 480** — Total budget across all pilots; count GPU allocation multiplied by actual running hours.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Primary Codex thread, `xhigh`; generation keeps its existing model. Review models come from the selected route. For manual review, require a recognized actual reviewer model different from the actual executor family; never infer the executor family from the Claude Code host.
+- **REVIEWER_BACKEND = `codex`** — Default: codex exec. Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 
 > 💡 Override via argument, e.g., `/idea-creator "topic" — pilot budget: 4h per idea, 20h total`.
 
 ## Project switch for analytical-lens candidate generation
 
-Before Phase 1.5, read `.aris/idea-creator.json` when present. Its `lens_generator`
+With .aris/discovery.json, use the resolved lens_generator for this RUN.
+For `antigravity`, pass each frozen shard to tools/research_gemini.py as
+described in GEMINI-RESEARCH.md. Use native workers for `native`. Preserve
+all receipts. On failure follow the project notice and fallback rules only.
+Skip the entire legacy provider selection block below.
+
+**Legacy projects only (no .aris/discovery.json).** Before Phase 1.5, read `.aris/idea-creator.json` when present. Its `lens_generator`
 must be `native`, `gemini-2.5-flash`, `gemini-2.5-pro`, or `gemini-4-argon`; a missing file means `native`. Argon requires `paid_authorized: true` (legacy `argon_paid_authorized` also works). A 2.5 model requires verified free-tier use (`free_tier_verified: true`) or explicit paid authorization (`paid_authorized: true`). Reject an
 unknown value instead of silently changing providers. This switch affects only
 Phase 1.5 candidate generation. The Claude Code executor still owns literature
@@ -73,8 +81,8 @@ brainstorming and every reviewer/verdict route remain unchanged.
 When calling the reviewer for idea evaluation, branch on REVIEWER_BACKEND:
 
 **If REVIEWER_BACKEND = `codex`:**
-  Use `mcp__codex__codex` for new review threads.
-  Use `mcp__codex__codex-reply` for follow-up rounds (reuse threadId).
+  Use `codex exec` for new review threads.
+  Use `codex exec resume` for follow-up rounds (reuse threadId).
 
 **If REVIEWER_BACKEND = `manual`:**
   Use `mcp__manual_review__review` for new review threads with:
@@ -265,10 +273,7 @@ but the final list must fit `max_shards: 8`.
   sequential fallback. It never gets a replacement Agent, so recursion remains
   `false` and the total launch count cannot grow dynamically.
 
-> **Why the lens shards are Claude, not Codex.** Generation is candidate
-> production, not a verdict, so same-family is safe — and Codex MCP is
-> **serial** (concurrent codex calls hang). Reserve Codex for the one Phase-4
-> jury call. The leaf prompt must repeat the assigned `shard_id`, unit IDs,
+> **Native lenses** use Claude for generation. The leaf prompt must repeat the assigned `shard_id`, unit IDs,
 > output schema, no-delegation rule, read-only rule, and no-verdict rule because
 > subagents do not inherit this skill body.
 
@@ -299,12 +304,12 @@ Use the selected reviewer backend (see Reviewer Calling Convention) for divergen
 
 For the `codex` backend, **do not inline the full landscape + gaps prompt**
 once it stops being tiny. Write the full brainstorming request to
-`idea-stage/codex_brainstorm_bundle.md`, then keep the MCP prompt short:
+`idea-stage/codex_brainstorm_bundle.md`, then keep the CLI prompt short:
 
 ```
-mcp__codex__codex:
+codex exec:
   model: REVIEWER_MODEL
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Read the idea-generation bundle at <absolute path to
     idea-stage/codex_brainstorm_bundle.md> and follow all instructions in it.
@@ -313,19 +318,16 @@ mcp__codex__codex:
 Run the same bundle in **two independent Codex threads** and take the union.
 Both calls generate candidates. Neither counts as cross-family acceptance.
 
-1. Once with the primary reviewer model (`gpt-6-sol` + `high`), as above.
-2. In a fresh thread with `model: "gpt-6-sol"`, `config: {"model_reasoning_effort": "xhigh"}`.
-   Skip this call only if the primary thread already uses both the same model
-   and the same effort. The default `high` and `xhigh` calls both run.
-   Save each thread ID and send Phase 4's triage follow-up to the primary thread.
+1. Use `gpt-6-sol` with `xhigh` (project profile `brainstorm_primary`).
+2. Independently use `gpt-6.3-astra` with `high` (`brainstorm_secondary`).
+   Keep both thread IDs for tracing only. Do not share candidate outputs.
 
 Tag each candidate with its source thread, model and effort, then merge both sets the
 same way the lens shards merge: union, cluster near-identical ideas by
 hypothesis, and never drop a candidate for being "weak" — weakness is a
 Phase-4 verdict, not a merge step.
 
-If the second call errors (older codex-cli, or the model is unavailable on
-this account), print one WARN line and continue with the primary thread.
+Report any missing call as incomplete coverage. Apply project quota rules.
 
 *For `manual` backend:* use `mcp__manual_review__review` with the same bundle
 contents. If the manual-review UI supports attachments, attach
@@ -345,7 +347,7 @@ Bundle contents:
     Key gaps identified:
     [write the Phase-1 gap summary into this bundle file]
 
-    Generate 8-12 concrete research ideas. For each idea:
+    Generate the effort-selected number of concrete ideas (balanced example: 8-12). For each idea:
     1. One-sentence summary
     2. Core hypothesis (what you expect to find and why)
     3. Minimum viable experiment (what's the cheapest way to test this?)
@@ -416,6 +418,16 @@ the quality narrowing.
 
 ### Phase 4: Deep Validation (the cross-model jury)
 
+**Discovery projects (.aris/discovery.json):** follow DISCOVERY.md and PILOT-POLICY.md instead of
+the default thread/ordering instructions below. Register the full pool.
+Use a fresh blind ranking session per selected ranker (Codex `triage`,
+Gemini subscription, or both independently). Use the assessment questions
+below. Preview slots, verify novelty for the provisional set and replacements,
+then lock the eligible selection. Never resume a generation session to rank.
+Preserve review evidence and each ranker's original ballot.
+
+**Default without .aris/discovery.json:**
+
 **This is the jury.** It receives the FULL annotated candidate set from
 Phase 3 (Phase 3 no longer pre-narrows on quality), and the **cross-model
 reviewer — not the executor — does the quality/novelty narrowing.** Run the
@@ -424,12 +436,11 @@ per-idea novelty search:
 
 1. **Cross-model triage (devil's advocate) — ranks ALL candidates first.**
    Use the selected reviewer backend (see Reviewer Calling Convention). For
-   `codex`, use `mcp__codex__codex-reply` on the **primary thread**
-   from Phase 2. Include the full union in the triage bundle so the reviewer
+   `codex`, start a fresh `codex exec` thread for triage. Include the full union in the triage bundle so the reviewer
    sees the second thread's candidates too. For `manual`, use
    `mcp__manual_review__review_reply` with the saved threadId. For the
    `codex` backend, write the full annotated candidate set to
-   `idea-stage/codex_triage_bundle.md` and send only a path-based follow-up:
+   `idea-stage/codex_triage_bundle.md` and send only a path-based request:
    ```
    Read the idea-triage bundle at <absolute path to
    idea-stage/codex_triage_bundle.md> and follow all instructions in it.
@@ -446,7 +457,7 @@ per-idea novelty search:
    - What's the most likely failure mode?
    - Is the prior_work note a real novelty problem, or differentiable?
    - Rank by expected information and upside within the pilot budget — which results would matter most, whichever way they come out?
-   - Which 2-3 would you actually work on, and why?
+   - Which candidates would you actually work on, and why?
 
    Rank; do not rewrite. An objection is answered or recorded as a named
    risk on the idea — never absorbed by adding a module, a gate, or a
@@ -465,10 +476,10 @@ per-idea novelty search:
    multi-source search to the survivors instead of every candidate, while
    keeping the novelty verdict cross-model.
 
-3. **Select for pilots**: take the top 2-3 ideas that survive both the
+3. **Select for pilots**: take the selected number of ideas that survive both the
    cross-model triage and the novelty check forward to Phase 5.
 
-### Phase 5: Parallel Pilot Experiments (for top 2-3 ideas)
+### Phase 5: Parallel Pilot Experiments
 
 Before committing to a full research effort, run cheap pilot experiments to get empirical signal. This is the key differentiator from paper-only validation.
 
@@ -481,7 +492,7 @@ Before committing to a full research effort, run cheap pilot experiments to get 
 
 2. **Deploy when resources permit**: Use `/run-experiment` to launch ready pilots. A two-GPU pilot occupies two of the project's concurrent GPU slots; stagger pilots when their combined requests exceed that limit. Use `run_in_background: true` for pilots that can run concurrently.
 
-3. **Collect results**: Use `/monitor-experiment` to check progress. PILOT_TIMEOUT_HOURS is a fallback, not a promise of 24 hours from Slurm: set each job's walltime under the project's compute policy, including its resumption rule. If a pilot actually exceeds the fallback timeout, stop it and collect partial results. Once all pilots complete (or timeout), compare:
+3. **Collect results**: Use `/monitor-experiment` to check progress. PILOT_TIMEOUT_HOURS is a fallback, not a promise of 32 hours from Slurm: set each job's walltime under the project's compute policy, including its resumption rule. If a pilot actually exceeds the fallback timeout, stop it and collect partial results. Once all pilots complete (or timeout), compare:
    - Which ideas showed positive signal?
    - Which showed null/negative results? Classify each: core-hypothesis refuted at the tested scale, informative negative (often publishable), or underpowered pilot. Record model-size and scale-transfer limitations; do not eliminate a target-scale idea from a smaller proxy's sign alone.
    - Any surprising findings that suggest a pivot?
@@ -490,6 +501,12 @@ Before committing to a full research effort, run cheap pilot experiments to get 
 4. **Re-rank based on empirical evidence**: Update the idea ranking using pilot results. An idea with strong pilot signal jumps ahead of a theoretically appealing but untested idea.
 
 Note: Skip this phase if the ideas are purely theoretical or if no GPU is available. Flag skipped ideas as "needs pilot validation" in the report.
+
+When tracking a discovery RUN, record every pilot and its actual cost.
+Only if pilot_five_states is true, use the five final labels from
+PILOT-POLICY.md in the report and handoff in place of the example labels.
+Keep skipped status and informative negatives separate. Never file unresolved
+results as failed ideas. Otherwise preserve the original pilot decisions.
 
 ### Phase 6: Output — Ranked Idea Report
 
@@ -633,4 +650,4 @@ implement                     → write code
 
 ## Review Tracing
 
-After each reviewer call (`mcp__codex__codex`, `mcp__codex__codex-reply`, `mcp__manual_review__review`, or `mcp__manual_review__review_reply`), save the trace following `shared-references/review-tracing.md` (Policy C — forensic; never silently skip). Use `save_trace.sh` (resolved per the chain in `shared-references/integration-contract.md` §2) or write files directly to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).
+After each reviewer call (`codex exec`, `codex exec resume`, `mcp__manual_review__review`, or `mcp__manual_review__review_reply`), save the trace following `shared-references/review-tracing.md` (Policy C — forensic; never silently skip). Use `save_trace.sh` (resolved per the chain in `shared-references/integration-contract.md` §2) or write files directly to `.aris/traces/<skill>/<date>_run<NN>/`. Respect the `--- trace:` parameter (default: `full`).

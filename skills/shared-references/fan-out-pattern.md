@@ -254,9 +254,9 @@ never fan out the bench.**
 ### `/kill-argument` — Tier 3 sequential fan-out, NO Agent tool
 
 `/kill-argument` is the canonical proof that fan-out is a prompt pattern,
-not a harness feature. It runs **two** fresh `mcp__codex__codex` threads
+not a harness feature. It runs **two** fresh `codex exec` threads
 in series — Thread 1 writes the strongest 200-word rejection memo; Thread
-2 (independent, no `codex-reply`) decomposes that memo into 3-7 atomic
+2 (independent, no `codex exec resume`) decomposes that memo into 3-7 atomic
 rejection points and adjudicates each. There is **no `Agent` tool** in
 its `allowed-tools`; the "fan" is the decomposition into per-point
 obligations, run sequentially with context reset between threads. The
@@ -277,7 +277,7 @@ these lenses run as parallel shards; on Tier 3 they are enumerated in one
 pass. After fan-out the merged set should be **mechanically deduped only**
 (cluster near-identical ideas; never drop one for being "weak"). The
 **jury** is the already-existing Phase-4 cross-model devil's-advocate
-pass: GPT-6-Astra via Codex MCP surfaces the strongest reviewer objection per
+pass: GPT-6-Astra via Codex CLI surfaces the strongest reviewer objection per
 idea and ranks for a top venue. `/idea-creator` declares the `Agent` tool — re-granted (per the re-grant
 rule in **Allowed-tools hygiene**) when the lens fan-out was wired, after
 the WB2 sweep had stripped the earlier vestigial grant. On a Tier-1 runtime
@@ -326,7 +326,7 @@ Two invariants keep a fan-out from manufacturing or laundering errors:
 ## Cross-references
 
 - **`reviewer-routing.md`** — jury backend selection. The cross-model
-  jury step routes through Codex MCP (`gpt-6-astra`, at the call's tier — deep-audit `ultra` / regular `xhigh`) by default, or
+  jury step routes through Codex CLI (`gpt-6-astra`, at the call's tier — deep-audit `ultra` / regular `xhigh`) by default, or
   Oracle MCP (`gpt-5.5-pro`) under `— reviewer: oracle-pro`. Fan-out
   tier never changes the jury backend.
 - **`reviewer-independence.md`** — the jury call receives **file paths
@@ -382,7 +382,7 @@ This matters because the other two tiers need no per-skill grant:
   skill lists. A skill cannot "grant itself" Workflow; the runtime provides
   it. So fanning out at Tier-1 requires no `Agent` in `allowed-tools`.
 - **Tier-3** (sequential fallback) spawns nothing — e.g. `/kill-argument`
-  runs its two passes as fresh `mcp__codex__codex` threads, no Agent tool.
+  runs its two passes as fresh `codex exec` threads, no Agent tool.
   Correctly, `kill-argument` does **not** grant `Agent`.
 
 So `Agent` is needed *only* for the Tier-2 form, *only* in skills that

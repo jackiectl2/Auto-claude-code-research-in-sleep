@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigra
 # Meta-Apply: the privileged landing gate for self-modification patches
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -52,7 +52,7 @@ never silently apply:
 1. **The human named THIS patch.** Apply only patches the user listed (`/meta-apply 1,3`
    or `all`); default to applying nothing.
 2. **Fresh landing review PASS, obtained now.** Spawn a fresh `gpt-6-astra`
-   reviewer via `spawn_agent` (`reasoning_effort: ultra`, read-only, paths-only per
+   reviewer via `codex exec` (`reasoning_effort: ultra`, read-only, paths-only per
    [`reviewer-independence.md`](../shared-references/reviewer-independence.md)) on the
    staged `.diff` + its target. Ask: *does this change improve the harness without
    regressions; PASS or KILL + one-line reason.* Include the scope-limits block from

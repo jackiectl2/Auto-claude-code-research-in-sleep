@@ -2,10 +2,12 @@
 name: research-review
 description: Get a deep critical review of research from a selected reviewer (Codex by default, Gemini, Grok, Claude Code, or manual). Use when user says "review my research", "help me review", "get external review", or wants critical feedback on research ideas, papers, or experimental results.
 argument-hint: "[topic-or-scope]"
-allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__codex__codex, mcp__codex__codex-reply, mcp__manual_review__review, mcp__manual_review__review_reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__manual_review__review, mcp__manual_review__review_reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
-# Research Review via External Reviewer Backend (high reasoning)
+# Research Review via External Reviewer Backend
+
+> **When .aris/discovery.json exists:** For discovery, keep this review gate and use the discovery profile for every Codex review. Pass it and RUN to reviewer-bearing children.
 
 > 🔒 **Do not wrap this skill in `/loop`, `/schedule`, or `CronCreate`.** It is
 > verdict-bearing — it produces a cross-model review verdict, multi-round with
@@ -19,8 +21,8 @@ Get a multi-round critical review of research work from the selected external re
 
 ## Constants
 
-- REVIEWER_MODEL = `gpt-6-sol` — Default model for the Codex backend, reasoning effort `high` (deep-audit tier). Must be an OpenAI model (e.g., `gpt-6-sol`, `gpt-6.1-sol`). Manual backend uses a model the user chooses — it must be a recognized model from a different family (OpenAI, Anthropic, Google, DeepSeek, Moonshot/Kimi, Qwen).
-- **REVIEWER_BACKEND = `codex`** — Default: Codex MCP (high). Resolve `— reviewer:`, project `.aris/reviewer.json`, then this default using `reviewer_route.py` (`--host claude-code --tier deep`), per [reviewer-backends.md](../shared-references/reviewer-backends.md). Gemini/Antigravity, Grok, and Claude Code use that contract at every call below. Legacy Oracle/manual contracts remain in `reviewer-routing.md`; unavailable selected routes do not silently fall back.
+- REVIEWER_MODEL = `gpt-6-sol` — Default model for the Codex backend, reasoning effort `xhigh` (deep-audit tier). Must be an OpenAI model (e.g., `gpt-6-sol`, `gpt-6.1-sol`). Manual backend uses a model the user chooses — it must be a recognized model from a different family (OpenAI, Anthropic, Google, DeepSeek, Moonshot/Kimi, Qwen).
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (xhigh). Resolve `— reviewer:`, project `.aris/reviewer.json`, then this default using `reviewer_route.py` (`--host claude-code --tier deep`), per [reviewer-backends.md](../shared-references/reviewer-backends.md). Gemini/Antigravity, Grok, and Claude Code use that contract at every call below. Legacy Oracle/manual contracts remain in `reviewer-routing.md`; unavailable selected routes do not silently fall back.
 
 ## Reviewer Calling Convention
 
@@ -33,8 +35,8 @@ When calling the reviewer, branch on REVIEWER_BACKEND:
   A Claude Code bridge may run DeepSeek; derive family from its reported model.
 
 **If REVIEWER_BACKEND = `codex`:**
-  Use `mcp__codex__codex` for new review threads.
-  Use `mcp__codex__codex-reply` for follow-up rounds (reuse threadId).
+  Use `codex exec` for new review threads.
+  Use `codex exec resume` for follow-up rounds (reuse threadId).
 
 **If REVIEWER_BACKEND = `manual`:**
   Use `mcp__manual_review__review` for new review threads with:
@@ -56,11 +58,9 @@ equally to both backends.
 
 ## Prerequisites
 
-- The selected MCP must be available. For the default **Codex MCP Server**:
-  ```bash
-  claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"   # your ARIS clone's path
-  ```
-- This gives Claude Code access to `mcp__codex__codex` and `mcp__codex__codex-reply` tools
+For Codex use the signed-in ChatGPT CLI and follow
+[direct reviewer routing](../shared-references/reviewer-backends.md).
+Other selected providers require their own configured tools.
 
 ## Workflow
 
@@ -71,16 +71,16 @@ Before calling the external reviewer, compile a comprehensive briefing:
 3. Identify: core claims, methodology, key results, known weaknesses
 
 ### Step 2: Initial Review (Round 1)
-Send a detailed prompt with high reasoning, using the selected backend. For
-the `codex` backend, keep the MCP payload short: write the full briefing to
+Send a detailed prompt using the selected route and its resolved effort. For
+the `codex` backend, keep the CLI payload short: write the full briefing to
 `RESEARCH_REVIEW_REQUEST.md`, then point Codex at that file.
 
 *For codex backend:*
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Read the review brief at <absolute path to RESEARCH_REVIEW_REQUEST.md>.
     Executor notes are not evidence beyond the files they cite, so verify the
@@ -135,7 +135,7 @@ contents. If the manual-review UI supports attachments, attach
 returned `threadId`.
 
 ### Step 3: Iterative Dialogue (Rounds 2-N)
-For `codex` backend: use `mcp__codex__codex-reply` with the returned `threadId`.
+For `codex` backend: use `codex exec resume` with the returned `threadId`.
 For `manual` backend: use `mcp__manual_review__review_reply` with the same `threadId`.
 For Antigravity, Grok, or Claude Code: use the saved route's continuation protocol
 in `reviewer-backends.md`; keep its model/cwd and repeat Claude cwd/tools.
@@ -144,9 +144,9 @@ rounds, write an updated brief such as `RESEARCH_REVIEW_ROUND_2.md` and send
 only the path:
 
 ```text
-mcp__codex__codex-reply:
+codex exec resume:
   threadId: [saved reviewer threadId from Step 2]
-  # replies inherit the thread's model/effort (gpt-6-sol high)
+  # replies inherit the thread's model/effort (gpt-6-sol xhigh)
   prompt: |
     Read the updated review brief at <absolute path to
     RESEARCH_REVIEW_ROUND_2.md>.
@@ -196,7 +196,7 @@ Update project memory/notes with key review conclusions.
 
 ## Key Rules
 
-- For the default Codex route, pin `model: gpt-6-sol` + `config: {"model_reasoning_effort": "high"}` (deep-audit tier; capability fallback per `reviewer-routing.md`, never below `high`). Other selected routes use their resolved model/effort.
+- For the default Codex route, pin `model: gpt-6-sol` + `config: {"model_reasoning_effort": "xhigh"}` (deep-audit tier; capability fallback per `reviewer-routing.md`, never below `xhigh`). Other selected routes use their resolved model/effort.
 - For `manual`, use the identity-bearing config above. Tool fields belong to their own provider contracts; do not copy a payload between bridges.
 - Put comprehensive context in the review brief. Codex can read local files
   when you pass an absolute path; manual reviewers usually cannot, so attach or

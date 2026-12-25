@@ -5,8 +5,10 @@ description: "Run an end-to-end workflow that chains `research-refine` and `expe
 
 # Research Refine Pipeline: End-to-End Method and Experiment Planning
 
+> **When .aris/discovery.json exists:** During discovery forward RUN and the discovery profile to every Codex review and refinement call, keeping the existing gates.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their

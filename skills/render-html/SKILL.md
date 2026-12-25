@@ -2,14 +2,14 @@
 name: render-html
 description: "Render an ARIS Markdown / JSON artifact (IDEA_REPORT, AUTO_REVIEW, KILL_ARGUMENT, PAPER_PLAN, research-wiki state, etc.) into a single-file HTML view designed for human reading. Use when the user says \"渲染 HTML\", \"出一份 HTML 报告\", \"render html\", \"make this readable\", \"export to html\", or wants a polished web-rendered view of a Markdown artifact."
 argument-hint: "<input.md> [--template academic|dashboard] [--out <path>] [--title ...] [--state <state.json>] [--json <sidecar.json>] [--offline] [--review|--no-review]"
-allowed-tools: Bash(*), Read, Write, mcp__codex__codex, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # /render-html: Markdown → single-file HTML for human reading
 
 > **Reviewer profile:** use `--profile paper` when reviewing a paper-writing artifact (paper plan, claim/citation/proof audit, or final paper HTML). Use the top-level research route for idea and experiment artifacts. Calls with `--no-review` do not invoke Codex.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -115,7 +115,7 @@ python3 "$RENDER_HTML" docs/SKILLS_CATALOG.md --lang en
 
 # Skip review (academic template otherwise reviews by default)
 python3 "$RENDER_HTML" idea-stage/IDEA_REPORT.md
-# … then the skill skips the mcp__codex__codex review step if --no-review
+# … then the skill skips the codex exec review step if --no-review
 # was on the command line. Pass --review to a dashboard render to force it.
 ```
 
@@ -159,7 +159,7 @@ So:
 - `--template dashboard` → no review by default. Force with `--review`.
 - Phase 2 workflow auto-emit (activated 2026-05) selects per-skill via the RENDER_HTML hooks documented below — interim views default to `--no-review`, final / audit-class deliverables default to full gate.
 
-**If `should_review` is true**, resolve the applicable project reviewer route and fire a fresh `mcp__codex__codex` thread (NEVER `codex-reply`). Pin both returned values: paper artifacts default to `gpt-6-sol` + `high`; idea/experiment artifacts default to `gpt-6-sol` + `high`. The reviewer reads the source MD + generated HTML directly; it does **not** see this skill's intermediate state.
+**If `should_review` is true**, resolve the applicable project reviewer route and fire a fresh `codex exec` thread (NEVER `codex exec resume`). Pin both returned values: paper artifacts default to `gpt-6-sol` + `high`; idea/experiment artifacts default to `gpt-6-sol` + `high`. The reviewer reads the source MD + generated HTML directly; it does **not** see this skill's intermediate state.
 
 **Scope of review (narrow on purpose).** The HTML reviewer audits **render fidelity / safety / structure only** — not claim truthfulness. Claim audit belongs upstream (`/paper-claim-audit`, `/research-review`, `/result-to-claim`). Specifically the reviewer checks:
 
@@ -169,7 +169,7 @@ So:
 4. **Safety / escaping** — no raw `<script>` / `onclick=` / `javascript:` / unreplaced placeholders / template-leak survives
 5. **Expected-difference allowance** — frontmatter strip, generated header/footer/meta, TOC insert, sanitized unsafe HTML are all expected, not flagged
 
-**Codex prompt (mandatory shape).** Send this as a fresh thread (`mcp__codex__codex`, NOT `codex-reply`):
+**Codex prompt (mandatory shape).** Send this as a fresh thread (`codex exec`, NOT `codex exec resume`):
 
 ```
 You are an independent ARIS HTML render auditor. This is a fresh review thread.

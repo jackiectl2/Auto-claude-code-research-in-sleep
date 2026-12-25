@@ -2,14 +2,14 @@
 name: kill-argument
 description: "Two-thread adversarial review: a fresh reviewer constructs the strongest 200-word rejection memo, then a second fresh reviewer defends the paper point-by-point and surfaces still-unresolved critical issues. Use when user says \"kill argument\", \"adversarial review\", \"hostile review\", \"rebuttal preparation\", \"reviewer-2 simulation\", or before submitting a theory paper that has already passed standard review rounds."
 argument-hint: "[paper-directory]"
-allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__codex__codex, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Kill Argument Exercise: Adversarial Attack-Defense Review
 
 > **Paper reviewer profile:** resolve each Codex reviewer slot with `--profile paper`; use the selected model and effort on the first call, including deep audits.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -64,7 +64,7 @@ This skill is most valuable for **theory papers** with ≥5 theorem-class enviro
 ## Constants
 
 - **REVIEWER_MODEL** = `gpt-6-sol` + `high` from the paper profile by default. Resolve and pin that pair for attack, defense, adjudication, and beast-mode axis probes. A project-selected model is not silently replaced on ordinary errors; apply the explicit capability policy in `shared-references/reviewer-routing.md`.
-- **CONTEXT_POLICY** = `fresh` (REVIEWER_BIAS_GUARD).  Each thread is a fresh `mcp__codex__codex` call.  **Never** use `mcp__codex__codex-reply`.  No prior review summary, fix list, or executor explanation enters either prompt.
+- **CONTEXT_POLICY** = `fresh` (REVIEWER_BIAS_GUARD).  Each thread is a fresh `codex exec` call.  **Never** use `codex exec resume`.  No prior review summary, fix list, or executor explanation enters either prompt.
 - **ATTACK_LENGTH** = approximately 200 words (do not exceed 250).  Single coherent argument, not a list.
 - **DEFENSE_DECOMPOSITION** = 3-7 atomic rejection points extracted from the attack memo.  Each gets its own classification.
 - **CLASSIFICATION** = `answered_by_current_text` / `partially_answered` / `still_unresolved`.  (Names chosen so the adjudicator does not assume "fixed" implies prior history of patching — they read the paper as a fresh reviewer would.)
@@ -96,12 +96,12 @@ If a compiled PDF is missing, the skill should still run on .tex source alone, b
 
 ### Step 2: Attack memo (Thread 1, fresh codex)
 
-Invoke `mcp__codex__codex` (NOT `codex-reply`) with the following prompt structure:
+Invoke `codex exec` (NOT `codex exec resume`) with the following prompt structure:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   sandbox: read-only
@@ -177,10 +177,9 @@ without diluting the commitment:
    reviewer pair (`gpt-6-sol` + `high` by default), as do the final verdict
    threads. Keep each probe in a fresh context.
    - **These are NOT Claude subagents, and there is deliberately NO `Agent`
-     grant.** Each probe is a fresh `mcp__codex__codex` call — the adversary
-     must be cross-model (non-Claude). Codex MCP is **serial** (concurrent
-     codex calls hang), so the probes run **sequentially** — Tier-3 in the
-     fan-out ladder. This is exactly why `kill-argument` lists no `Agent` in
+     grant.** Each probe is a fresh `codex exec` call — the adversary
+     must be cross-model (non-Claude). Independent CLI probes may run concurrently within
+     the project limit. This is exactly why `kill-argument` lists no `Agent` in
      `allowed-tools`: it spawns nothing; it threads codex calls.
 2. **Commit (the verdict, still single).** A final fresh-codex synthesis reads
    the six probes plus the paper and must **commit to the single most damaging
@@ -198,12 +197,12 @@ ids. The committed attack memo, not the six probes, is what Step 3 consumes.
 
 ### Step 3: Adjudication memo (Thread 2, fresh codex with attack + paper)
 
-Invoke a second `mcp__codex__codex` call (still NOT `codex-reply` — Thread 2 is independent of Thread 1's codex history):
+Invoke a second `codex exec` call (still NOT `codex exec resume` — Thread 2 is independent of Thread 1's codex history):
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   sandbox: read-only
@@ -288,7 +287,7 @@ Compose the human-readable report `<paper-dir>/KILL_ARGUMENT.md`:
 # Kill Argument Report — <paper title>
 
 **Date**: <YYYY-MM-DD>
-**Reviewer model**: <resolved pair that actually ran — target gpt-6-sol high>, fresh threads (no codex-reply)
+**Reviewer model**: <resolved pair that actually ran — target gpt-6-sol high>, fresh threads (no codex exec resume)
 **Attack thread**: <threadId 1>
 **Adjudicator thread**: <threadId 2>
 **Verdict**: <PASS / WARN / FAIL / NOT_APPLICABLE / BLOCKED / ERROR> (`reason_code: <...>`)
@@ -382,7 +381,7 @@ paper after running the audit.
 | `NOT_APPLICABLE` | `headline_unstable` | Title or abstract changed within the last 2 commits — re-run after headline stabilizes |
 | `BLOCKED` | `paper_compile_failed` | Compiled PDF missing AND `main.tex` does not compile clean — adjudication needs source fidelity |
 | `BLOCKED` | `source_files_missing` | `main.tex` not found, or no `sec/*.tex` files |
-| `ERROR` | `codex_api_error` | `mcp__codex__codex` call failed |
+| `ERROR` | `codex_api_error` | `codex exec` call failed |
 | `ERROR` | `decomposition_parse_failed` | Adjudicator thread did not return parseable per-point structure |
 | `ERROR` | `trace_save_failed` | Trace directory write failed |
 
@@ -425,11 +424,11 @@ To the user:
 - `<paper-dir>/KILL_ARGUMENT.json` — machine-readable ledger
 - `.aris/traces/kill-argument/<date>_runNN/` — per-thread codex traces (Attack memo + Adjudication memo)
 - Optional: applied fixes if user explicitly requests; default is **detect-only, do not auto-modify**.
-- `<paper-dir>/KILL_ARGUMENT.html` (when `RENDER_HTML = true`, default) — single-file HTML view auto-rendered via `/render-html "<paper-dir>/KILL_ARGUMENT.md" --json "<paper-dir>/KILL_ARGUMENT.json"`. Full review gate applies. The `.review.json` sidecar carries the render-fidelity verdict. **Non-blocking**: if `/render-html` fails (helper missing, Codex MCP unavailable, file write error), log the failure and treat the skill as complete — the HTML view is a convenience, not a prerequisite for the kill-argument verdict.
+- `<paper-dir>/KILL_ARGUMENT.html` (when `RENDER_HTML = true`, default) — single-file HTML view auto-rendered via `/render-html "<paper-dir>/KILL_ARGUMENT.md" --json "<paper-dir>/KILL_ARGUMENT.json"`. Full review gate applies. The `.review.json` sidecar carries the render-fidelity verdict. **Non-blocking**: if `/render-html` fails (helper missing, Codex CLI unavailable, file write error), log the failure and treat the skill as complete — the HTML view is a convenience, not a prerequisite for the kill-argument verdict.
 
 ## Key Rules
 
-- **Fresh thread per call.**  Both Attack and Adjudication use `mcp__codex__codex`, never `codex-reply`.  Thread 1 and Thread 2 must not share codex context.
+- **Fresh thread per call.**  Both Attack and Adjudication use `codex exec`, never `codex exec resume`.  Thread 1 and Thread 2 must not share codex context.
 - **Zero prior context.**  Neither thread receives prior round reviews, fix lists, executor summaries, or improvement-loop logs.
 - **Attack must commit.**  Single argument, ~200 words.  No "consider also" hedge.  The whole value is in forcing the reviewer to pick the most damaging line.
 - **Adjudicator must classify, not minimize.**  `still_unresolved` is honest if the paper has no effective response.  Don't downgrade to `partially_answered` unless evidence is real.
@@ -446,7 +445,7 @@ To the user:
 
 ## Review Tracing
 
-After each `mcp__codex__codex` reviewer call, save the trace following `shared-references/review-tracing.md` (Policy C — forensic; never silently skip).  Use `save_trace.sh` (resolved per the chain in `shared-references/integration-contract.md` §2) or write files directly to `.aris/traces/kill-argument/<date>_run<NN>/`.  Both threads' raw responses should be preserved.
+After each `codex exec` reviewer call, save the trace following `shared-references/review-tracing.md` (Policy C — forensic; never silently skip).  Use `save_trace.sh` (resolved per the chain in `shared-references/integration-contract.md` §2) or write files directly to `.aris/traces/kill-argument/<date>_run<NN>/`.  Both threads' raw responses should be preserved.
 
 ## Notes
 

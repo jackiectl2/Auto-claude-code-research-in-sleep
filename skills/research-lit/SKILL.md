@@ -7,6 +7,8 @@ allowed-tools: Bash(*), Read, Glob, Grep, WebSearch, WebFetch, Write, Agent(aris
 
 # Research Literature Review
 
+> **When .aris/discovery.json exists:** Read DISCOVERY.md and the effective RUN. With literature_extra=codex, dispatch a fresh independent literature CLI search in parallel. Both searches perform the full effort through Step 2. Union verified evidence before Step 3. With synthesis=gemini, send this union to the subscription synthesis worker for Steps 3–4. The executor owns Steps 5–6. Never enable a paid search source.
+
 Research topic: $ARGUMENTS
 
 ## Constants

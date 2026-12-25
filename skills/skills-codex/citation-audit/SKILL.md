@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Edit, Write, WebSearch, WebFetch, mcp_
 # Citation Audit
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -55,7 +55,7 @@ The dangerous citation problems are **not** wildly fake citations — those are 
 ## Constants
 
 - **REVIEWER_MODEL = `gpt-6-astra`** — Fresh Codex reviewer with web access; same-family provisional in the base mirror.
-- **CONTEXT_POLICY = `fresh`** — Each audit run uses a new reviewer thread (REVIEWER_BIAS_GUARD). Continue only with `send_input` when explicitly resuming the same audit.
+- **CONTEXT_POLICY = `fresh`** — Each audit run uses a new reviewer thread (REVIEWER_BIAS_GUARD). Continue only with `codex exec resume` when explicitly resuming the same audit.
 - **WEB_SEARCH = required** — The reviewer must perform real web/DBLP/arXiv lookups, not pattern-match from memory.
 - **OUTPUT = `CITATION_AUDIT.md`** — Human-readable per-entry verdict report.
 - **STATE = `CITATION_AUDIT.json`** — Machine-readable verdict ledger consumable by downstream tools.
@@ -96,7 +96,7 @@ For each **cited** bib entry — i.e., each key in `cited_keys` with at least on
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -499,7 +499,7 @@ The `--uncited` flag does **not** appear in this table: uncited entries are advi
 
 ### Thread independence
 
-Every invocation uses a fresh reviewer agent. Never reuse `send_input` across
+Every invocation uses a fresh reviewer agent. Never reuse `codex exec resume` across
 different bibliography entries. Do not accept prior audit outputs (PROOF_AUDIT,
 PAPER_CLAIM_AUDIT, EXPERIMENT_LOG) as input — the fresh thread preserves
 reviewer independence per `shared-references/reviewer-independence.md`.

@@ -9,8 +9,13 @@ Save full prompt/response pairs for every reviewer call, enabling:
 
 ## When to Trace
 
+For the Codex backend on either host, record direct CLI calls with
+`--backend codex` and `--tool 'codex exec'` or `--tool 'codex exec resume'`.
+Use the returned thread ID. Preserve unknown actual identity as unknown.
+Older MCP or native-agent tool labels are for reading historical traces only.
+
 After **every** native `task(agent_type=rubber-duck)` (`copilot-native`),
-`mcp__codex__codex`, `mcp__codex__codex-reply`, compatibility
+`codex exec`, `codex exec resume`, compatibility
 `copilot --agent`, `mcp__manual_review__review`, or
 `mcp__manual_review__review_reply`, or selectable Antigravity/Grok/Claude Code
 first-call or continuation under [reviewer-backends.md](reviewer-backends.md)
@@ -69,7 +74,7 @@ if [ -n "$TRACE_HELPER" ]; then
     --status "<ok | fallback_used | error>" \
     --thread-id "<threadId from response>" \
     --backend "<codex | antigravity | grok | claude-code | copilot-native | copilot | manual | oracle-pro | agy | llm-chat>" \
-    --tool "<mcp__codex__codex | task(agent_type=rubber-duck) | copilot --agent | ...>" \
+    --tool "<codex exec | task(agent_type=rubber-duck) | copilot --agent | ...>" \
     --executor "<claude-code | copilot | codex>" \
     --executor-model "<actual current executor model; omit if unknown>" \
     --executor-family "<legacy consistency hint; helper re-derives from executor-model>" \
@@ -240,7 +245,7 @@ same rules and do not manufacture an accepted result when the helper is absent.
   "call_number": 1,
   "purpose": "round-1-review",
   "timestamp": "2026-04-15T14:31:00+08:00",
-  "tool": "mcp__codex__codex",
+  "tool": "codex exec",
   "backend": "codex",
   "model": "gpt-6-astra",
   "config": {
@@ -329,7 +334,7 @@ For compatibility copilot backend (`--reviewer: copilot`):
 
 Fields:
 - `tool`: the tool name used (`task(agent_type=rubber-duck)`,
-  `mcp__codex__codex`, `copilot --agent`, etc.).
+  `codex exec`, `copilot --agent`, etc.).
 - `backend`: the logical backend (`codex`, `copilot-native`, compatibility
   `copilot`, `manual`, `oracle-pro`, `agy`).
 - `effort_unpinned`: applies only to compatibility `copilot`; native

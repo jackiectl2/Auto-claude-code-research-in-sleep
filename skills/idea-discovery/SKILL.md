@@ -2,13 +2,15 @@
 name: idea-discovery
 description: "Workflow 1: Full idea discovery pipeline to go from a broad research direction to validated, pilot-tested ideas. Use when user says \"找idea全流程\", \"idea discovery pipeline\", \"从零开始找方向\", or wants the complete idea exploration workflow."
 argument-hint: "[research-direction]"
-allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Skill, mcp__codex__codex, mcp__codex__codex-reply
+allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Skill
 ---
 
 # Workflow 1: Idea Discovery Pipeline
 
+> **When .aris/discovery.json exists:** Read DISCOVERY.md, freeze/reuse RUN and forward it to every child. Enforce its search, generation, independent ranking, novelty and review routes. Keep idea-stage/IDEA_TRACKER.jsonl as durable evidence alongside the report, including candidates that did not advance.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -33,13 +35,13 @@ Each phase builds on the previous one's output. The final deliverables are a val
 
 ## Constants
 
-- **PILOT_MAX_HOURS = 16** — Maximum estimated wall-clock runtime for one pilot; if longer, redesign only if the diagnostic remains informative or flag "needs manual pilot".
-- **PILOT_TIMEOUT_HOURS = 24** — Pilot-level fallback timeout, not guaranteed Slurm runtime; stop a pilot that actually exceeds it and collect partial results.
+- **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot; if longer, redesign only if the diagnostic remains informative or flag "needs manual pilot".
+- **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not guaranteed Slurm runtime; stop a pilot that actually exceeds it and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Use one or two GPUs as the target model and pilot question require; do not default to one solely to conserve resources.
-- **MAX_PILOT_IDEAS = 3** — Pilot at most 3 top ideas, scheduling them within the project's concurrent GPU limit. Additional ideas are validated on paper only.
-- **MAX_TOTAL_GPU_HOURS = 196** — Total GPU budget across all pilots, measured as allocated GPUs multiplied by actual running hours. If exceeded, skip remaining pilots and note in report.
+- **MAX_PILOT_IDEAS = 10** — Select distinct ideas by pipeline effort (lite 2-4, balanced 3-5, max 5-6, beast 8-10). These are planning ranges. Do not fill slots mechanically. Stagger within project limits and count retries and resumed runs against the same GPU-hour budget.
+- **MAX_TOTAL_GPU_HOURS = 480** — Total GPU budget across all pilots, measured as allocated GPUs multiplied by actual running hours. If exceeded, skip remaining pilots and note in report.
 - **AUTO_PROCEED = true** — When `true`, checkpoints are informational: report the selected option and continue in the same turn. Set to `false` to ask for explicit user confirmation and end the turn at each selection checkpoint.
-- **REVIEWER_MODEL = `gpt-6-sol`** — Research reviewer default via Codex MCP; `/idea-creator` uses its own primary and second candidate-generation pairs. Forward the project's selected route to sub-skills without overwriting those two calls.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Research reviewer default via Codex CLI; `/idea-creator` uses its own primary and second candidate-generation pairs. Forward the project's selected route to sub-skills without overwriting those two calls.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 - **ARXIV_DOWNLOAD = false** — When `true`, `/research-lit` downloads the top relevant arXiv PDFs during Phase 1. When `false` (default), only fetches metadata. Passed through to `/research-lit`.
 - **COMPACT = false** — When `true`, generate compact summary files for short-context models and session recovery. Writes `idea-stage/IDEA_CANDIDATES.md` (top 3-5 ideas only) at the end of this workflow. Downstream skills read this instead of the full `idea-stage/IDEA_REPORT.md`.
@@ -270,7 +272,7 @@ Invoke `/idea-creator` with the landscape context (and `idea-stage/REF_PAPER_SUM
 - Brainstorm 8-12 concrete ideas via the Idea Creator's primary `gpt-6-sol` + `high` and second `gpt-6-sol` + `xhigh` threads
 - Filter by feasibility, compute cost, quick novelty search
 - Deep validate top ideas (full novelty check + devil's advocate)
-- Run parallel pilot experiments on available GPUs (top 2-3 ideas)
+- Run parallel pilot experiments on available GPUs for the selected effort range
 - Rank by empirical signal
 - Output `idea-stage/IDEA_REPORT.md`
 
@@ -511,7 +513,7 @@ After Phase 4 finalizes `idea-stage/IDEA_REPORT.md` (and the optional `IDEA_CAND
 
 `--no-review` is intentional: source MD already passed this skill's own novelty + cross-model review. HTML render is a structural conversion, not a new claim-audit gate. Output lands at `idea-stage/IDEA_REPORT.html` with embedded source SHA256 + render timestamp.
 
-**Non-blocking**: if `/render-html` fails (helper missing, Codex MCP unavailable, file write error), log the failure and continue — the HTML view is a convenience artifact, not a Phase 4 prerequisite.
+**Non-blocking**: if `/render-html` fails (helper missing, Codex CLI unavailable, file write error), log the failure and continue — the HTML view is a convenience artifact, not a Phase 4 prerequisite.
 
 Skip this step if `RENDER_HTML = false`.
 

@@ -8,7 +8,7 @@ callers resolve the actual path via `integration-contract.md` §2).
 
 Reviewer selection and actual-model evidence follow
 [reviewer-backends.md](reviewer-backends.md) and
-[reviewer-routing.md](reviewer-routing.md). Claude Code retains Codex MCP as its
+[reviewer-routing.md](reviewer-routing.md). Claude Code retains Codex CLI as its
 host default; a project or invocation may select another supported route. The
 transport does not change an audit's evidence or acceptance requirements.
 

@@ -7,8 +7,10 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__antigravity__antigra
 
 # Result-to-Claim Gate
 
+> **When .aris/discovery.json exists:** When a tracked idea is assessed, use PILOT-POLICY.md and record the supported outcome with tools/idea_tracker.py for this RUN. No pilot label substitutes for this gate.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -87,7 +89,7 @@ Send the collected results to a secondary Codex agent for objective evaluation:
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: ultra
   message: |

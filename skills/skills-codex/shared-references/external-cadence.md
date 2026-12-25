@@ -6,7 +6,7 @@
 > [Selectable Reviewers](reviewer-backends.md). Accepted semantic assurance needs
 > a completed positive in-scope review with known different actual model
 > families; deterministic gates accept only their mechanical obligations.
-> Native Codex examples use fresh `spawn_agent` calls; other routes preserve
+> Codex CLI examples use fresh `codex exec` calls; other routes preserve
 > the same session boundaries. Never schedule reviewer verdicts themselves.
 
 External schedulers — `/loop`, `/schedule`, `CronCreate`, and any

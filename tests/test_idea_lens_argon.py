@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -58,6 +59,36 @@ def test_argon_lens_pins_model_and_preserves_shard_identity() -> None:
     }
 
 
+class BeforeRedirect(date):
+    @classmethod
+    def today(cls):
+        return cls(2026, 11, 30)
+
+
+class AtRedirect(date):
+    @classmethod
+    def today(cls):
+        return cls(2026, 12, 1)
+
+
+@patch.object(idea_lens_argon, "date", AtRedirect)
+def test_25_redirect_blocks_legacy_calls_even_if_authorized() -> None:
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        (root / ".aris").mkdir()
+        for model in ("gemini-2.5-flash", "gemini-2.5-pro"):
+            (root / ".aris/idea-creator.json").write_text(json.dumps({
+                "lens_generator": model, "free_tier_verified": True, "paid_authorized": True,
+            }))
+            try:
+                idea_lens_argon.require_project_switch(root)
+            except ValueError as exc:
+                assert "may now redirect" in str(exc)
+            else:
+                raise AssertionError("Retired models must be blocked")
+
+
+@patch.object(idea_lens_argon, "date", BeforeRedirect)
 def test_idea_lens_uses_selected_25_model_without_fallback() -> None:
     with TemporaryDirectory() as temp:
         root = Path(temp)

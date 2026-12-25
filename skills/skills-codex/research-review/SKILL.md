@@ -5,6 +5,8 @@ description: "Get a deep critical review of research from a fresh Codex agent or
 
 # Research Review with a Selectable Reviewer
 
+> **When .aris/discovery.json exists:** For discovery, keep this review gate and use the discovery profile for every Codex review. Pass it and RUN to reviewer-bearing children.
+
 > **Codex assurance:** the fresh base reviewer is same-family. Record
 > `review_independence: same-family` and `acceptance_status: provisional` in
 > traces and deliverables. A selected reviewer can record cross-family accepted
@@ -15,14 +17,14 @@ Get a multi-round critical review of research work from an external LLM with max
 
 ## Constants
 
-- REVIEWER_MODEL = `gpt-6-astra` — Model used via a secondary Codex agent, reasoning effort `ultra` (deep-audit tier). Must be an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`)
-- **REVIEWER_BACKEND = `codex`** — Default: a fresh Codex reviewer at the deep-audit tier (`ultra`). Resolve `— reviewer:`, project `.aris/reviewer.json`, then this default using `reviewer_route.py` (`--host codex --tier deep`), per [reviewer-backends.md](../shared-references/reviewer-backends.md). Gemini/Antigravity, Grok, and Claude Code use that contract at every call below; legacy `oracle-pro` rules remain in `reviewer-routing.md`.
+- REVIEWER_MODEL = `gpt-6-sol` — Model used via codex exec, reasoning effort `xhigh` (deep-audit tier). Must be an OpenAI model (e.g., `gpt-6-sol`, `gpt-6.1-sol`)
+- **REVIEWER_BACKEND = `codex`** — Default: a fresh Codex reviewer at the deep-audit tier (`xhigh`). Resolve `— reviewer:`, project `.aris/reviewer.json`, then this default using `reviewer_route.py` (`--host codex --tier deep`), per [reviewer-backends.md](../shared-references/reviewer-backends.md). Gemini/Antigravity, Grok, and Claude Code use that contract at every call below; legacy `oracle-pro` rules remain in `reviewer-routing.md`.
 
 ## Context: $ARGUMENTS
 
 ## Prerequisites
 
-- The selected review tool must be available. Native Codex uses authorized `spawn_agent` and `send_input`; MCP routes use their own first/reply tools.
+- The selected review tool must be available. The Codex CLI uses `codex exec` and `codex exec resume`; MCP routes use their own first/reply tools.
 - If the selected reviewer is unavailable, record `REVIEW_UNAVAILABLE`. The executor reviewing itself does not satisfy the fresh-reviewer requirement.
 
 ## Workflow
@@ -36,12 +38,12 @@ Before calling the external reviewer, compile a comprehensive briefing:
 ### Step 2: Initial Review (Round 1)
 Save the resolved route and its session id/cwd. Send the following substantive
 prompt through the selected first-call tool, with primary artifact paths inside
-the review workspace. The native Codex example uses ultra reasoning:
+the review workspace. The Codex CLI example uses xhigh reasoning:
 
 ```
-spawn_agent:
-  model: gpt-6-astra
-  reasoning_effort: ultra
+codex exec:
+  model: gpt-6-sol
+  reasoning_effort: xhigh
   message: |
     [Original research question, author claims, specific questions, and primary
     artifact/raw-result paths. Read those files to check the claims yourself.]
@@ -83,10 +85,10 @@ spawn_agent:
 
 ### Step 3: Iterative Dialogue (Rounds 2-N)
 Use the selected continuation tool with the saved session id. Preserve its
-model and cwd; for native Codex this is `send_input`:
+model and cwd; for Codex CLI this is `codex exec resume`:
 
 ```text
-send_input:
+codex exec resume:
   target: [saved reviewer id from Step 2]
   message: |
     Please continue the review using the revised materials below.
@@ -139,7 +141,7 @@ Save a trace for every reviewer call following `../shared-references/review-trac
 
 ## Key Rules
 
-- For the default Codex route, use `model: gpt-6-astra` + `reasoning_effort: ultra` (deep-audit tier; capability fallback per `reviewer-routing.md`, never below `xhigh`). Other selected routes use their resolved model/effort.
+- For the default Codex route, use `model: gpt-6-sol` + `reasoning_effort: xhigh` (deep-audit tier; capability fallback per `reviewer-routing.md`, never below `xhigh`). Other selected routes use their resolved model/effort.
 - Provide comprehensive context and primary files in Round 1; require artifact-grounded verification. An unreadable file is missing evidence.
 - Be honest about weaknesses — hiding them leads to worse feedback
 - Push back on criticisms you disagree with, but accept valid ones

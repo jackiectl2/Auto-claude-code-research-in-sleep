@@ -1,12 +1,14 @@
 ---
 name: "research-refine"
-description: "Turn a vague research direction into a problem-anchored, elegant, frontier-aware, implementation-oriented method plan via iterative GPT-6-Astra review. Use when the user says \"refine my approach\", \"\u5e2e\u6211\u7ec6\u5316\u65b9\u6848\", \"decompose this problem\", \"\u6253\u78e8idea\", \"refine research plan\", \"\u7ec6\u5316\u7814\u7a76\u65b9\u6848\", or wants a concrete research method that stays simple, focused, and top-venue ready instead of a vague or overbuilt idea."
+description: "Turn a vague research direction into a problem-anchored, elegant, frontier-aware, implementation-oriented method plan via iterative GPT-6-SOL review. Use when the user says \"refine my approach\", \"\u5e2e\u6211\u7ec6\u5316\u65b9\u6848\", \"decompose this problem\", \"\u6253\u78e8idea\", \"refine research plan\", \"\u7ec6\u5316\u7814\u7a76\u65b9\u6848\", or wants a concrete research method that stays simple, focused, and top-venue ready instead of a vague or overbuilt idea."
 ---
 
 # Research Refine: Problem-Anchored, Elegant, Frontier-Aware Plan Refinement
 
+> **When .aris/discovery.json exists:** During discovery use the discovery profile for Codex review and refinement. Preserve same-review follow-ups with the explicit thread ID.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -33,7 +35,7 @@ Four principles dominate this skill:
 User input (PROBLEM + vague APPROACH)
   -> Phase 0 (Local step): Freeze Problem Anchor
   -> Phase 1 (Local step): Scan grounding papers -> identify technical gap -> choose the sharpest route -> write focused proposal
-  -> Phase 2 (Codex/GPT-6-Astra): Review for fidelity, specificity, contribution quality, and frontier leverage
+  -> Phase 2 (Codex/GPT-6-SOL): Review for fidelity, specificity, contribution quality, and frontier leverage
   -> Phase 3 (Local step): Anchor check + simplicity check -> revise method -> rewrite full proposal
   -> Phase 4 (Codex, same agent): Re-evaluate revised proposal
   -> Repeat Phase 3-4 while a substantive revision remains, up to MAX_ROUNDS
@@ -43,7 +45,7 @@ User input (PROBLEM + vague APPROACH)
 
 ## Constants
 
-- **REVIEWER_MODEL = `gpt-6-astra`** — Reviewer model used via a secondary Codex agent.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Reviewer model used via codex exec.
 - **MAX_ROUNDS = 5** — Maximum review-revise rounds.
 - **SCORE_THRESHOLD** — Set only when the user requests `threshold: N`. Record scores in every round. Carry an explicit threshold in `REFINE_STATE.json` when saving or resuming the run.
 - **OUTPUT_DIR = `refine-logs/`** — Directory for round files and final report.
@@ -300,12 +302,12 @@ Use this structure:
 
 ### Phase 2: External Method Review (Round 1)
 
-Send the full proposal to GPT-6-Astra for an **elegance-first, frontier-aware, method-first** review. The reviewer should spend most of the critique budget on the method itself, not on expanding the experiment menu.
+Send the full proposal to GPT-6-SOL for an **elegance-first, frontier-aware, method-first** review. The reviewer should spend most of the critique budget on the method itself, not on expanding the experiment menu.
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-spawn_agent:
+codex exec:
   model: REVIEWER_MODEL
   reasoning_effort: xhigh
   message: |
@@ -487,12 +489,12 @@ Save to `refine-logs/round-N-refinement.md`:
 
 ### Phase 4: Re-evaluation (Round 2+)
 
-Send the revised proposal back to GPT-6-Astra in the **same agent**:
+Send the revised proposal back to GPT-6-SOL in the **same agent**:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-send_input:
+codex exec resume:
   target: [saved from Phase 2]
   # inherits the agent's model/effort — do not re-send
   message: |
@@ -636,7 +638,7 @@ If the final verdict is not READY, still write the best current final version he
 <details>
 <summary>Round 1 Review</summary>
 
-[Full verbatim response from GPT-6-Astra]
+[Full verbatim response from GPT-6-SOL]
 
 </details>
 
@@ -703,7 +705,7 @@ Suggested next step: /experiment-plan
 - **Review the mechanism, not the parts count.** A long module list is not novelty.
 - **Pushback is encouraged.** If reviewer feedback causes drift or unnecessary complexity, argue back with evidence.
 - **ALWAYS use `reasoning_effort: xhigh`** for all Codex review calls.
-- **Save `agent_id` from Phase 2** and use `send_input` for later rounds.
+- **Save `agent_id` from Phase 2** and use `codex exec resume` for later rounds.
 - **Do not fabricate results.** Only describe expected evidence and planned experiments.
 - **Be specific about compute and data assumptions.** Vague "we'll train a model" is not enough.
 - **Document everything.** Save every raw review, every anchor check, every simplicity check, and every major method change.

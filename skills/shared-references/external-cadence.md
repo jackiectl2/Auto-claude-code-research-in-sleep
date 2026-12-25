@@ -35,7 +35,7 @@ harmful case has a specific pathology:
   to do with whether the artifact changed. Zero new signal, full token
   cost.
 - **Thread discontinuity.** ARIS's multi-round review skills carry state
-  across rounds in the reviewer's own thread: `codex-reply` reuses the
+  across rounds in the reviewer's own thread: `codex exec resume` reuses the
   round-1 `threadId` and the accumulated `REVIEWER_MEMORY` so the
   reviewer can check resolution against its *own* prior critique
   (`reviewer-independence.md`, Exception). An external `/loop` re-enters
@@ -136,13 +136,13 @@ uses), and must terminate in the cross-model jury. Never put one inside
 `/loop`, `/schedule`, or `CronCreate`:
 
 - `/auto-review-loop` — already loops internally; reviewer carries
-  round-to-round memory in one `threadId` (`codex-reply`)
+  round-to-round memory in one `threadId` (`codex exec resume`)
 - `/auto-review-loop-llm`, `/auto-review-loop-minimax` — same loop, alternate
   reviewer backend; same internal round cadence (each round's prior-round
   summary is fed into the next prompt — a stateless per-round API call, not a
   shared thread, but still verdict-bearing and self-iterating)
 - `/auto-paper-improvement-loop` — review → fix → recompile loop with its own
-  round structure and a fresh-reviewer bias guard each round (no `codex-reply`)
+  round structure and a fresh-reviewer bias guard each round (no `codex exec resume`)
 - `/research-review` — produces a cross-model review verdict
 - `/result-to-claim` — judges whether results support a claim
 - `/experiment-audit` — judges experiment integrity

@@ -15,7 +15,7 @@ depends on the skill and execution environment:
 | Skill | Default backend | Opt-in override |
 |-------|----------------|-----------------|
 | `/auto-review-loop` | **`copilot-native`** when the marker protocol binds the current Copilot CLI root session; otherwise **`codex`** | `codex` / `antigravity` (`gemini`) / `grok` / `claude-code` (`claude`, `claude-review`), plus the legacy routes below; `copilot` retains the custom-agent drive mode |
-| All other reviewer skills | **Codex MCP** (`mcp__codex__codex`), model **`gpt-6-astra`** | `antigravity` / `grok` / `claude-code`, plus `oracle-pro` / `agy` / `manual` |
+| All other reviewer skills | **Codex CLI** (`codex exec`), model **`gpt-6-astra`** | `antigravity` / `grok` / `claude-code`, plus `oracle-pro` / `agy` / `manual` |
 
 When neither invocation nor project selects a reviewer, `/auto-review-loop` first attempts the
 [native marker protocol](#copilot-cli-native-rubber-duck-default-for-auto-review-loop).
@@ -35,16 +35,16 @@ external backend.
 
 See the [native Copilot section](#copilot-cli-native-rubber-duck-default-for-auto-review-loop), the [legacy custom-agent section](#copilot-cli-custom-agent-profiles---reviewer-copilot-compatibility-drive-mode), and the [Codex section](#codex-capability-fallback-new-reviewer-sessions-only).
 
-### Codex MCP Tiered Reasoning-Effort Policy
+### Codex CLI Tiered Reasoning-Effort Policy
 
-When Codex MCP is the resolved backend (the Claude Code host default outside the bound Copilot case), model **`gpt-6-astra`** (GPT-6-Astra) is used with a **two-tier reasoning-effort policy** (since 2026-07-10; `ultra`/`max` need codex-cli ≥ 0.144.1):
+When Codex CLI is the resolved backend (the Claude Code host default outside the bound Copilot case), model **`gpt-6-astra`** (GPT-6-Astra) is used with a **two-tier reasoning-effort policy** (since 2026-07-10; `ultra`/`max` need codex-cli ≥ 0.144.1):
 
 | Tier | `model_reasoning_effort` | Which calls |
 |------|--------------------------|-------------|
 | **Deep-audit** | `ultra` | `/proof-checker` · `/kill-argument` (attack / defense / adjudication threads; beast-mode extra axis probes stay `xhigh`) · `/research-review` · `/experiment-audit` · `/paper-claim-audit` · `/result-to-claim` · `/meta-apply` |
-| **Regular** | `xhigh` | every other reviewer call — including ALL rounds of `/auto-review-loop` and other multi-round loops (a `codex-reply` cannot change model/effort mid-thread), and per-item fan-outs like `/citation-audit` (per-entry fresh calls would multiply `ultra`'s delegation cost for no verdict gain) |
+| **Regular** | `xhigh` | every other reviewer call — including ALL rounds of `/auto-review-loop` and other multi-round loops (a `codex exec resume` must keep the same model/effort), and per-item fan-outs like `/citation-audit` (per-entry fresh calls would multiply `ultra`'s delegation cost for no verdict gain) |
 
-**Always pin BOTH `model` and `config.model_reasoning_effort` explicitly in the first call of every thread.** Do not rely on the user's `~/.codex/config.toml`: model and host defaults can be below the review floor.
+**Pin `model` and `model_reasoning_effort` on every call, including replies.** Do not rely on the user's `~/.codex/config.toml`: model and host defaults can be below the review floor.
 
 `ultra` = deepest reasoning + automatic task delegation — right for one-shot verdict-bearing audits, wrong for per-item loops (slower, pricier). Effort enums accepted by codex-cli ≥ 0.144.1: `none / minimal / low / medium / high / xhigh / max / ultra`. `max` and `ultra` both sit above `xhigh`; ARIS uses `ultra` for the deep-audit tier and does not use `max`.
 
@@ -52,16 +52,40 @@ When Codex MCP is the resolved backend (the Claude Code host default outside the
 
 ### Codex capability fallback (new reviewer sessions only)
 
+Project and user pins take precedence. Report unsupported pinned pairs without
+automatic substitution. For an unpinned host default, the following checks
+apply only to fresh CLI calls under the same ChatGPT login.
+
 Resolve the reviewer pair on the **first new Codex session of each tier** in a run, then reuse that resolved pair for later sessions of the same tier. Try the declared pair first (`gpt-6-astra` + `ultra` for deep-audit; `gpt-6-astra` + `xhigh` for regular). Then:
 
 - Only if the call fails **before returning a usable thread** AND the error **explicitly identifies the requested effort as unsupported** (older codex-cli): retry `gpt-6-astra` + `xhigh`. (This step exists only for the deep tier's `ultra` — a regular-tier `xhigh` call skips it; `xhigh` predates 0.144.1.)
 - Only if the error **explicitly identifies `gpt-6-astra` as unknown or unavailable** to this account/plan: retry `gpt-6.1-sol` + `xhigh`, then `gpt-6-sol` + `xhigh`, then `gpt-5.5` + `xhigh` (skip redundant intermediate steps). When a complete host model list is available, skip every unlisted model in this fallback chain, including `gpt-6.1-sol`; when no complete host model list is available, fall through them only on the same explicit model-capability error.
 - **NEVER downgrade on** timeout, rate-limit/capacity, authentication, transport/protocol, server, sandbox/tool, context-length, malformed-request, or response-parse errors — a blind downgrade retry there risks double-running (and double-billing) a review that may have gone through.
 - **Host defaults and automatic capability fallbacks stay at `xhigh` or above.** An explicit project or invocation route may select `high`; honor that selected pair and record it in the trace. Do not silently lower its effort or substitute a model on ordinary execution errors. `gpt-5.4` is available only as an explicit user override for legacy/repro runs — it is NOT part of the automatic chain.
-- Replies (`codex-reply`) inherit the successful session's model and effort — pass only the saved `threadId` plus the message.
+- Replies use `codex exec resume THREAD` with the same project cwd, read-only sandbox, model and effort. Preserve the first call's profile and search setting.
 - Trace every attempt, the resolved pair, and the fallback reason (see `review-tracing.md`); the trace records the pair that actually ran, not the target pair.
 - If no allowed pair succeeds, emit `REVIEW_UNAVAILABLE` (or, for a mandatory audit gate, `ERROR`) — never a substantive verdict.
 - This automatic chain applies only when no explicit reviewer-model override was supplied.
+
+### Direct CLI dispatch
+
+Follow [the direct Codex CLI contract](reviewer-backends.md#direct-codex-cli)
+for both single and multi-round reviews. Use the project wrapper where present.
+A new review starts with `codex exec`. Reserve `--ephemeral` for self-contained
+tasks. A reviewer expecting follow-ups starts a persistent thread, then uses
+`codex exec resume THREAD`. Parallel requests require independent threads.
+The actual project route, tier, evidence, response schema and acceptance rules
+continue to apply even if an older example shows a bridge call.
+
+**Only ChatGPT subscription authentication is permitted for this route.**
+No Codex MCP, native reviewer, third-party HTTP fallback or paid API key
+may be substituted on CLI failures. Report the failure and follow the
+project's explicitly authorized handling of subscription exhaustion.
+The historical MCP fallback contract below is inactive on this route,
+including when old environment variables are present.
+
+<details>
+<summary>Archived legacy MCP-only contract for older installations</summary>
 
 ### Optional HTTP API fallback for Codex pre-dispatch failures
 
@@ -182,14 +206,12 @@ and the reason the safe fallback activated. If `mcp__llm-chat__review` is not
 available, its call fails, or cross-family identity cannot be verified, emit
 `REVIEW_UNAVAILABLE` (or `ERROR` for a mandatory gate) exactly as before.
 
-### After upgrading codex-cli
-
-MCP servers are spawned per session: after upgrading codex-cli (e.g. to 0.144.1 for `ultra`/`max`), **restart the Claude Code session** so the `codex` MCP server (`mcp-servers/codex-exec/server.py`, which runs `codex exec`) picks up the new binary — an old server process rejects the new effort enums even though the CLI on disk is new.
+</details>
 
 ## Optional: GPT-5.5 Pro via Oracle
 
 When the resolved selection is `oracle-pro`, route the review through Oracle
-MCP instead of Codex MCP. This legacy route retains its warning/fallback behavior
+MCP instead of the Codex CLI. This legacy route retains its warning/fallback behavior
 below; the new MCP routes follow [reviewer-backends.md](reviewer-backends.md).
 
 ### Routing Logic (add to any reviewer-invoking skill)
@@ -198,7 +220,7 @@ below; the new MCP routes follow [reviewer-backends.md](reviewer-backends.md).
 Resolve invocation, project configuration and host default as described above.
 
 If the resolved backend is `codex`:
-    → Use mcp__codex__codex with model: gpt-6-astra at the tier's effort
+    → Use codex exec with the resolved model and effort
       (deep-audit: ultra / regular: xhigh — see the Default table above).
     → This is the DEFAULT. No change from current behavior.
 
@@ -213,7 +235,7 @@ If the resolved backend is `oracle-pro`:
               or browser mode (slow ~1-2 min, needs Chrome + ChatGPT login)
     → If NOT available:
         Print: "⚠️ Oracle MCP not installed. Falling back to Codex at this call's declared tier."
-        Use mcp__codex__codex as normal.
+        Use the direct Codex CLI contract.
 ```
 
 ### Invariants
@@ -302,7 +324,7 @@ continues to mean **gemini-review MCP**, not the separate Antigravity MCP.
 
 ## Optional: Gemini via Antigravity CLI (`— reviewer: agy`)
 
-When the resolved selection is `agy`, route the review through the **gemini-review MCP** with the Antigravity (`agy`) backend — a native cross-model reviewer for Antigravity users who don't run Codex MCP / Oracle. Added in [#267](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/pull/267).
+When the resolved selection is `agy`, route the review through the **gemini-review MCP** with the Antigravity (`agy`) backend — a native cross-model reviewer for Antigravity users who don't run the Codex CLI or Oracle. Added in [#267](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/pull/267).
 
 ### Routing Logic (add to any reviewer-invoking skill)
 
@@ -319,7 +341,7 @@ If the resolved backend is `agy`:
           mcp__gemini-review__review_start + mcp__gemini-review__review_status (async).
     → If NOT available:
         Print: "⚠️ gemini-review (agy) MCP not configured. Falling back to Codex at this call's declared tier."
-        Use mcp__codex__codex as normal.
+        Use the direct Codex CLI contract.
 ```
 
 ### Invariants
@@ -424,16 +446,6 @@ Manual review supports medium/hard MCP-style review. Codex-exec nightmare mode i
 ### NOT installed = explicit error (not silent fallback)
 
 If manual-review MCP is not installed, `— reviewer: manual` prints install instructions and stops. It does NOT fall back to Codex — the target user likely has no Codex subscription, so a silent fallback would fail anyway.
-
-### `codex exec` CLI is NOT an equivalent Codex backend
-
-The mainline reviewer contract is `mcp__codex__codex` + `mcp__codex__codex-reply`: skills rely on **thread continuity** (e.g. `/idea-creator` Phase 4 runs its devil's-advocate triage as a same-thread `codex-reply`), structured returns, and saved `threadId` traces. `codex exec --ephemeral` is a stateless one-shot — fine for a single self-contained review, but NOT a drop-in replacement: hand-rewriting every MCP call to `codex exec` silently loses reply continuity and tends to mangle SKILL.md instructions (observed in the wild as "the executor skips phases and improvises" — issue #284).
-
-If Codex MCP is broken in your setup, prefer in order:
-
-1. Fix the MCP registration: `claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"` (codex-cli 0.154 removed `codex mcp-server`; the bridge replaces it — verified on 0.153.4 and 0.154.0, needs `codex exec resume`), then `/mcp` in-session to (re)connect.
-2. Codex-CLI-as-executor: use the native mirror pack [`skills/skills-codex/`](../skills-codex/) — designed to run inside Codex CLI without Claude-side MCP.
-3. One-shot `codex exec` only for skills whose review is a single call with no follow-up reply.
 
 ## Copilot CLI Native Rubber Duck (default for auto-review-loop)
 
@@ -608,7 +620,7 @@ override it.
 
 ## Copilot CLI Custom Agent Profiles (`--reviewer: copilot` compatibility drive mode)
 
-**Scope: explicit compatibility path for `/auto-review-loop` only.** It does NOT claim to support all reviewer skills. Other skills (research-review, experiment-audit, proof-checker, rebuttal, idea-creator) are not wired and continue to use Codex MCP regardless of the `--reviewer: copilot` flag.
+**Scope: explicit compatibility path for `/auto-review-loop` only.** It does NOT claim to support all reviewer skills. Other skills (research-review, experiment-audit, proof-checker, rebuttal, idea-creator) are not wired and continue to use the Codex CLI regardless of the `--reviewer: copilot` flag.
 
 Copilot CLI with custom agent profiles is an **explicit opt-in** reviewer backend for `/auto-review-loop`. Pass `--reviewer: copilot` to use the documented `copilot --agent` subprocess with custom agent profiles for review instead of an external MCP server. The `COPILOT_CLI` environment variable is not used for auto-detection (it is an open proposal, github/copilot-cli#2107, not a shipped feature).
 
@@ -729,7 +741,7 @@ If `--reviewer: copilot` (explicit opt-in):
 If neither invocation nor project selects a reviewer:
     → Use the native marker/challenge protocol documented above.
     → Bound Copilot session: use `copilot-native` rubber-duck.
-    → No bound Copilot session: use Codex MCP (`codex` backend), preserving
+    → No bound Copilot session: use direct Codex CLI (`codex` backend), preserving
       the pre-Copilot behavior in other hosts.
     → Do not infer the host from the unshipped `COPILOT_CLI` proposal.
 ```
@@ -838,12 +850,12 @@ copilot --agent "$REVIEWER_PROFILE" --model "$REVIEWER_MODEL" \
 
 ### Known Limitations & Upstream Dependencies
 
-| Capability | Codex MCP | Copilot `--agent` + profiles | Status |
+| Capability | Codex CLI | Copilot `--agent` + profiles | Status |
 |-----------|-----------|--------------------------|--------|
-| Task spawning | `mcp__codex__codex` | `copilot --agent` subprocess (documented Copilot CLI form) | **Verified** — in Copilot CLI docs |
+| Task spawning | `codex exec` | `copilot --agent` subprocess (documented Copilot CLI form) | **Verified** — in Copilot CLI docs |
 | Model pinning | `gpt-6-astra` param | Profile model repeated as subprocess `--model` | **Verified** — prevents Auto-session inheritance |
 | Cross-model family | Configurable (agy, manual, llm-chat) | Router picks opposite-family profile from declared executor model | **Route verified; executor identity unverified** |
-| Thread continuity | `codex-reply` (threadId) | New `copilot --agent` call + `review-stage/REVIEWER_MEMORY.md` artifact | **Verified** — memory-artifact pattern |
+| Thread continuity | `codex exec resume THREAD` | New `copilot --agent` call + `review-stage/REVIEWER_MEMORY.md` artifact | **Verified** — memory-artifact pattern |
 | Reasoning effort control | `xhigh` / `ultra` tiers | Subprocess `--effort xhigh` | **Verified** — capability-gated before review |
 | File reading | Reads listed files | Can read files via restricted custom-agent tools | **Verified** — profile + `--allow-tool=read` |
 | Review tracing | `.aris/traces/` schema | Same schema + model sources/family relation | **Verified with explicit identity limit** |
@@ -886,6 +898,6 @@ copilot --agent "$REVIEWER_PROFILE" --model "$REVIEWER_MODEL" \
 
 ### Using Codex Instead of Copilot
 
-Pass `--reviewer: codex` to force Codex MCP instead of attempting the native
+Pass `--reviewer: codex` to force the Codex CLI instead of attempting the native
 Copilot default. Outside a bound Copilot CLI session, Codex remains the no-flag
 default.

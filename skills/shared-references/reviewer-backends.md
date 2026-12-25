@@ -15,19 +15,22 @@ directives. The project file is `.aris/reviewer.json`, for example:
 {"backend": "antigravity", "model": "gemini-4-argon-high", "effort": "high"}
 ```
 
-A Codex project may also define `profiles.idea_creator` and `profiles.paper`, each
-with a `model` and `effort`. Pass `--profile idea_creator` from `/idea-creator`
-and `--profile paper` from paper-writing and its reviewer-bearing children;
-other research/experiment skills use the top-level pair. The resolver applies
-invocation override → selected profile → top-level project pair → host default.
-The second, independent `/idea-creator` candidate-generation call is separately
-pinned by that skill and does not reuse the primary reviewer profile.
+For Codex the project model and effort normally come from the top level of
+`.aris/reviewer.json`. Profiles `paper` and `idea_creator` inherit that pair and
+may override individual fields. A project may additionally supply
+`.aris/codex-cli-review.json` with `transport: exec`, `max_parallel` and named
+`profiles`. When a project selects `literature`, `brainstorm_primary`,
+`brainstorm_secondary`, `triage`, `discovery`, `forensics` or `final`, pass the
+same `--profile NAME` to the resolver and runner. These phase profiles require
+their own explicit model and effort in that file. Preserve earlier projects'
+top-level and paper/idea settings when no phase profile is selected. Explicit
+invocation overrides take priority over the selected profile.
 
 Supported routes:
 
 | Backend | Transport and default pair |
 |---|---|
-| `codex` | Codex host: fresh native reviewer agent; Claude Code host: Codex MCP. `gpt-6-astra`, deep tier `ultra`, regular tier `xhigh`. |
+| `codex` | Direct `codex exec` on every host using ChatGPT login. `gpt-6-astra`, deep tier `ultra`, regular tier `xhigh`. |
 | `antigravity` / `gemini` | Antigravity MCP; `gemini-4-argon-high` / `high`. To use its Claude option, explicitly select e.g. `claude-opus-5-5-high` / `high`. |
 | `grok` | Grok MCP; `grok-4.7` / `xhigh`. |
 | `claude-code` / `claude` / `claude-review` | Local Claude Code through `claude-review` MCP. No model or effort override by default; it uses the CLI's configured provider and effort, which can be a non-Anthropic provider. Explicit effort supports `low`, `medium`, `high`, `xhigh`, and `max`. |
@@ -47,8 +50,7 @@ python3 "$REVIEWER_ROUTE" --project "$PWD" --host codex --tier deep \
   --reviewer antigravity --model gemini-4-argon-high --effort high
 ```
 
-Without an override, Claude Code retains Codex MCP and Codex retains its native
-reviewer. In the main pack's Copilot auto-review loop, apply the existing host
+Without an override, Claude Code and Codex both use direct CLI review. In the main pack's Copilot auto-review loop, apply the existing host
 marker protocol before supplying `copilot-native` as the host default; explicit
 or project selection takes precedence over that default. Do not probe Copilot
 when a different reviewer was already selected.
@@ -74,24 +76,84 @@ use the selected backend's contract below for other routes.
 
 ## First call and continuation
 
-Discover the tool names actually exposed by the host. The canonical names below
-may have normalized hyphens/underscores. Native `spawn_agent` / `send_input`
-may be exposed as `collaboration.spawn_agent` / `collaboration.followup_task`.
-Preserve the caller's delegation authorization and fresh-context boundaries.
-When the native tool is `collaboration.spawn_agent`, explicitly pass
-`fork_turns: "none"` with the selected `model` and `reasoning_effort`, supplying
-only the review task and primary input paths. Its default history fork would
-inherit the executor's conversation and disallow those model overrides. For
-other native hosts, use their actual fresh-context mechanism; do not pass an
-unsupported parameter merely because another host uses it.
+Treat `codex exec:` and `codex exec resume:` blocks as prompt templates, not shell commands.
+For Codex, use the CLI contract below even when an older skill example names a
+bridge or native reviewer. Preserve the actual task, independent inputs, named
+profile and continuation requirement. Other providers retain their own tools.
 
 | Route | First call | Continuation |
 |---|---|---|
-| Codex native | `spawn_agent`: model, reasoning_effort, review task; a fresh context | `send_input` with the saved reviewer id and follow-up task |
-| Codex MCP | `mcp__codex__codex`: existing skill parameters and pinned model/effort | `mcp__codex__codex-reply`: saved thread id and prompt |
+| Codex CLI | `codex exec` in a fresh context | `codex exec resume THREAD` using the recorded ID |
 | Antigravity | `mcp__antigravity__antigravity`: prompt, explicit cwd, model, effort | `antigravity-reply`: **only** threadId and prompt |
 | Grok | `mcp__grok__grok`: prompt, explicit cwd, model, effort; read-only sandbox and `read_file,grep,list_dir` | `grok-reply`: **only** threadId and prompt |
 | Claude Code | `mcp__claude-review__review`: prompt, cwd, optional model and effort; `tools: Read,Grep,Glob` for file reviews, empty tools for prompt-only reviews | `review_reply`: threadId, prompt, and repeat cwd/tools and any explicit model/effort override |
+
+### Direct Codex CLI
+
+Resolve `transport=exec` on all hosts. Use a ChatGPT subscription login only.
+No Codex MCP, native reviewer dispatch or HTTP/API fallback is part of this
+route. A login failure, quota limit or unavailable required capability must
+be reported. Never silently switch providers or reduce a pinned effort.
+
+If the project supplies `tools/codex_parallel_review.py`, use its documented
+interface in `CODEX-PARALLEL-REVIEW.md`. Run from the project root. Each
+independent call gets a fresh process and trace directory. For example, a
+discovery review with follow-ups begins with
+
+```bash
+python3 tools/codex_parallel_review.py --project "$PWD" --skill research-review \
+  --profile discovery --tier deep --persistent --purpose initial-review \
+  --prompt-file .aris/review-prompts/initial.md
+```
+
+Check the exit status. Save the returned directory, read `response.md` and
+record the `thread_id` from `meta.json`. For a reply, replace `--persistent`
+with `--resume "$THREAD_ID"` and supply the follow-up purpose and prompt file.
+Keep the original project, skill, profile, model, effort and search settings.
+Omit both flags for self-contained one-shot work. A busy project or thread
+returns 75 before dispatch. Coordinate the next free slot. Never send
+simultaneous replies to a single thread. An explicit user override must also
+be passed to the wrapper with `--model` and/or `--effort`.
+
+If the project has no wrapper, use the local CLI directly. Set `MODEL` and
+`EFFORT` from the resolved route. Use a fresh private `RUN_DIR` for each turn
+and save the original prompt there. This Bash function runs from the project
+root. Supply `oneshot`, `persistent` or `resume` as its first argument.
+
+```bash
+run_codex_review() (
+  unset OPENAI_API_KEY CODEX_API_KEY CODEX_ACCESS_TOKEN OPENAI_BASE_URL LLM_REVIEW_FALLBACK_ENABLED
+  login_status=$(codex login status 2>&1) || exit 2
+  [[ "$login_status" == *"Logged in using ChatGPT"* ]] || exit 2
+  unset login_status
+  args=(--cd "$PWD" --sandbox read-only --no-read-memories)
+  case "$1" in
+    oneshot) args+=(--ephemeral) ;;
+    persistent) ;;
+    resume) [[ "$THREAD_ID" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || exit 2
+            args=(resume "$THREAD_ID" -c 'sandbox_mode="read-only"') ;;
+    *) exit 2 ;;
+  esac
+  if [[ "${PROFILE:-}" == literature || "${LIVE_SEARCH:-}" == yes ]]; then
+    args+=(--web-search live)
+  fi
+  codex exec "${args[@]}" --json --skip-git-repo-check -m "$MODEL" --effort "$EFFORT" \
+    -c 'forced_login_method="chatgpt"' -c 'model_provider="openai"' - \
+    < "$RUN_DIR/prompt.md" > "$RUN_DIR/events.jsonl" 2> "$RUN_DIR/stderr.txt"
+)
+```
+
+Use only an explicitly saved successful persistent thread with matching settings.
+Do not use `--last`. Hold an exclusive per-thread lock through each reply.
+Use live search for independent literature retrieval and verify actual lookup
+events when the task requires sources. Keep the full JSONL and final response.
+Require zero exit, a matching `thread.started`, `turn.completed`, no failed turn,
+and a nonempty final `agent_message`. Reject reported model or effort mismatches.
+Keep requested and reported values separate. Missing identity evidence stays
+unknown. Record each attempt with `review-tracing.md` and the actual CLI tool.
+Transport success alone cannot accept a review.
+
+### Other reviewer continuations
 
 Antigravity and Grok replies retain the first call's cwd, model, effort and
 review tools. Do not pass Claude's `tools` string to Antigravity, Codex `config`

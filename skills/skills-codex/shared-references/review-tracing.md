@@ -10,14 +10,18 @@ Save full prompt/response pairs for every reviewer call, enabling:
 
 ## When to Trace
 
+For the Codex backend on either host, record direct CLI calls with
+`--backend codex` and `--tool 'codex exec'` or `--tool 'codex exec resume'`.
+Use the returned thread ID. Preserve unknown actual identity as unknown.
+Older MCP or native-agent tool labels are for reading historical traces only.
+
 Trace every reviewer call from the Codex host that serves critique, scoring,
 claim verification, experiment audit or patch gating. This includes selectable
 routes under [reviewer-backends.md](reviewer-backends.md), regardless of family.
 
 This includes:
 
-- `spawn_agent` reviewer calls
-- `send_input` reviewer continuations
+- `codex exec` first calls and `codex exec resume` continuations
 - selected Antigravity, Grok or local Claude Code first calls and continuations
 - legacy reviewer routes and existing partial overlay installations
 - adversarial reviewer calls used for stress tests

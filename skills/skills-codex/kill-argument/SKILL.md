@@ -2,13 +2,13 @@
 name: kill-argument
 description: "Two-thread adversarial review: a fresh reviewer constructs the strongest 200-word rejection memo, then a second fresh reviewer defends the paper point-by-point and surfaces still-unresolved critical issues. Use when user says \"kill argument\", \"adversarial review\", \"hostile review\", \"rebuttal preparation\", \"reviewer-2 simulation\", or before submitting a theory paper that has already passed standard review rounds."
 argument-hint: "[paper-directory]"
-allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, spawn_agent, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Kill Argument Exercise: Adversarial Attack-Defense Review
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -18,7 +18,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, spawn_agent, mcp__antigra
 > to reviewer-bearing children. Generation workers are unchanged.
 
 
-> **Review assurance:** with the default native Codex reviewers, record
+> **Review assurance:** with the default Codex CLI reviewers, record
 > `review_independence: same-family` and `acceptance_status: provisional`.
 > With another selected route, derive these fields from actual identities and
 > completed scope. Keep Attack and Defense in separate fresh sessions; the
@@ -61,7 +61,7 @@ This skill is most valuable for **theory papers** with ≥5 theorem-class enviro
 ## Constants
 
 - **REVIEWER_MODEL** = `gpt-6-astra` (default; specify `gpt-5.4` if you want to fall back to the legacy default). Reviewer reasoning effort = `ultra` for the deep-audit core threads (capability fallback never below `xhigh`).
-- **CONTEXT_POLICY** = `fresh` (REVIEWER_BIAS_GUARD).  Each thread is a fresh `spawn_agent` call.  **Never** use `send_input`.  No prior review summary, fix list, or executor explanation enters either prompt.
+- **CONTEXT_POLICY** = `fresh` (REVIEWER_BIAS_GUARD).  Each thread is a fresh `codex exec` call.  **Never** use `codex exec resume`.  No prior review summary, fix list, or executor explanation enters either prompt.
 - **ATTACK_LENGTH** = approximately 200 words (do not exceed 250).  Single coherent argument, not a list.
 - **DEFENSE_DECOMPOSITION** = 3-7 atomic rejection points extracted from the attack memo.  Each gets its own classification.
 - **CLASSIFICATION** = `answered_by_current_text` / `partially_answered` / `still_unresolved`.  (Names chosen so the adjudicator does not assume "fixed" implies prior history of patching — they read the paper as a fresh reviewer would.)
@@ -74,7 +74,7 @@ The attack and adjudication calls are fresh, read-only Codex shards. They return
 structured per-point records with stable `dedup_key` identifiers; neither call
 writes the paper or decides acceptance. The parent computes the top-level
 mapping mechanically and records the review class from actual model identities.
-If `spawn_agent` is unavailable, use fresh sequential contexts where supported;
+If `codex exec` is unavailable, use fresh sequential contexts where supported;
 otherwise emit `BLOCKED` rather than inventing a verdict. See
 [`fan-out-pattern.md`](../shared-references/fan-out-pattern.md).
 
@@ -101,12 +101,12 @@ If a compiled PDF is missing, the skill should still run on .tex source alone, b
 
 ### Step 2: Attack memo (Thread 1, fresh codex)
 
-Invoke `spawn_agent` (NOT `send_input`) with the following prompt structure. Use absolute or paper-directory-relative paths inside the prompt; do not rely on a `cwd` parameter.
+Invoke `codex exec` (NOT `codex exec resume`) with the following prompt structure. Use absolute or paper-directory-relative paths inside the prompt; do not rely on a `cwd` parameter.
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: ultra
   message: |
@@ -161,12 +161,12 @@ Save the returned `agent_id` for the trace; do NOT pass it to Thread 2.  Save th
 
 ### Step 3: Adjudication memo (Thread 2, fresh codex with attack + paper)
 
-Invoke a second `spawn_agent` call (still NOT `send_input` — Thread 2 is independent of Thread 1's Codex agent history):
+Invoke a second `codex exec` call (still NOT `codex exec resume` — Thread 2 is independent of Thread 1's Codex agent history):
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: ultra
   message: |
@@ -249,7 +249,7 @@ Compose the human-readable report `<paper-dir>/KILL_ARGUMENT.md`:
 # Kill Argument Report — <paper title>
 
 **Date**: <YYYY-MM-DD>
-**Reviewer model**: gpt-6-astra ultra, fresh agents (no send_input)
+**Reviewer model**: gpt-6-astra ultra, fresh agents (no codex exec resume)
 **Attack agent**: <agent_id 1>
 **Adjudicator agent**: <agent_id 2>
 **Verdict**: <PASS / WARN / FAIL / NOT_APPLICABLE / BLOCKED / ERROR> (`reason_code: <...>`)
@@ -348,7 +348,7 @@ paper after running the audit.
 | `NOT_APPLICABLE` | `headline_unstable` | Title or abstract changed within the last 2 commits — re-run after headline stabilizes |
 | `BLOCKED` | `paper_compile_failed` | Compiled PDF missing AND `main.tex` does not compile clean — adjudication needs source fidelity |
 | `BLOCKED` | `source_files_missing` | `main.tex` not found, or no `sec/*.tex` files |
-| `ERROR` | `codex_api_error` | `spawn_agent` call failed |
+| `ERROR` | `codex_api_error` | `codex exec` call failed |
 | `ERROR` | `decomposition_parse_failed` | Adjudicator thread did not return parseable per-point structure |
 | `ERROR` | `trace_save_failed` | Trace directory write failed |
 
@@ -395,7 +395,7 @@ To the user:
 
 ## Key Rules
 
-- **Fresh agent per call.**  Both Attack and Adjudication use `spawn_agent`, never `send_input`.  Thread 1 and Thread 2 must not share Codex context.
+- **Fresh agent per call.**  Both Attack and Adjudication use `codex exec`, never `codex exec resume`.  Thread 1 and Thread 2 must not share Codex context.
 - **Zero prior context.**  Neither thread receives prior round reviews, fix lists, executor summaries, or improvement-loop logs.
 - **Attack must commit.**  Single argument, ~200 words.  No "consider also" hedge.  The whole value is in forcing the reviewer to pick the most damaging line.
 - **Adjudicator must classify, not minimize.**  `still_unresolved` is honest if the paper has no effective response.  Don't downgrade to `partially_answered` unless evidence is real.
@@ -412,7 +412,7 @@ To the user:
 
 ## Review Tracing
 
-After each `spawn_agent` reviewer call, save the trace following `shared-references/review-tracing.md` (Policy C — forensic; never silently skip).  Use `save_trace.sh` (resolved per the chain in `shared-references/integration-contract.md` §2) or write files directly to `.aris/traces/kill-argument/<date>_run<NN>/`.  Both threads' raw responses should be preserved.
+After each `codex exec` reviewer call, save the trace following `shared-references/review-tracing.md` (Policy C — forensic; never silently skip).  Use `save_trace.sh` (resolved per the chain in `shared-references/integration-contract.md` §2) or write files directly to `.aris/traces/kill-argument/<date>_run<NN>/`.  Both threads' raw responses should be preserved.
 
 ## Notes
 

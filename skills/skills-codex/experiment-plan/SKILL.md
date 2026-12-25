@@ -5,6 +5,8 @@ description: "Turn a refined research proposal or method idea into a detailed, c
 
 # Experiment Plan: Claim-Driven, Paper-Oriented Validation
 
+> **When .aris/discovery.json exists:** Read the project experiment effort and explicit seed policy in RESEARCH-PRIORITIES.md. Apply it over generic seed counts without changing pipeline effort or overriding evaluation requirements.
+
 Refine and concretize: **$ARGUMENTS**
 
 ## Overview

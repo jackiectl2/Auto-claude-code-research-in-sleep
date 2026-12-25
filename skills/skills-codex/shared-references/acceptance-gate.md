@@ -1,7 +1,7 @@
 # Acceptance-Gate Provenance
 
 > **Codex mirror adaptation (normative).** In this mirror the executor is the
-> current Codex agent and the default reviewer is a fresh `spawn_agent` Codex
+> current Codex agent and the default reviewer is a fresh `codex exec` Codex
 > agent. That route is same-family: it may drive revisions and terminate a loop,
 > but its positive verdict is recorded as `acceptance_status: provisional` and
 > never as cross-family `accepted`. Select other reviewers through
@@ -9,7 +9,7 @@
 > a completed, positive, in-scope review with known different actual executor and
 > reviewer model families. A selected transport alone grants no acceptance.
 > Deterministic verifiers accept only the mechanical obligations they check.
-> Native Codex examples use `spawn_agent`; `send_input` is only for intentional
+> Codex CLI examples use `codex exec`; `codex exec resume` is only for intentional
 > continuity. Other routes preserve the same freshness and continuity boundaries.
 
 ## Core Principle
@@ -157,7 +157,7 @@ When you author or review a "keep working until X" skill:
    exactly the place where a cheap deterministic check beats a vibe.
 
 4. **For every Type-B gate:** route it per `reviewer-routing.md`. The default
-   fresh `spawn_agent` Codex review is `same-family` and therefore
+   fresh `codex exec` Codex review is `same-family` and therefore
    `provisional`; use the selected route for a completed positive cross-family
    review when accepted semantic assurance is required. Pass file paths, not summaries
    (`reviewer-independence.md`). The loop may continue or stop on the recorded

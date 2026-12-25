@@ -1,13 +1,15 @@
 ---
 name: research-refine
 description: 'Turn a vague research direction into a problem-anchored, elegant, frontier-aware, implementation-oriented method plan via iterative GPT-6-Sol review. Use when the user says "refine my approach", "帮我细化方案", "decompose this problem", "打磨idea", "refine research plan", "细化研究方案", or wants a concrete research method that stays simple, focused, and top-venue ready instead of a vague or overbuilt idea.'
-allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, mcp__codex__codex, mcp__codex__codex-reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Research Refine: Problem-Anchored, Elegant, Frontier-Aware Plan Refinement
 
+> **When .aris/discovery.json exists:** During discovery use the discovery profile for Codex review and refinement. Preserve same-review follow-ups with the explicit thread ID.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -44,7 +46,7 @@ User input (PROBLEM + vague APPROACH)
 
 ## Constants
 
-- **REVIEWER_MODEL = `gpt-6-sol`** — Reviewer model used via Codex MCP.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Reviewer model used via Codex CLI.
 - **MAX_ROUNDS = 5** — Maximum review-revise rounds.
 - **SCORE_THRESHOLD** — Set only when the user requests `threshold: N`. Record scores in every round. Carry an explicit threshold in `REFINE_STATE.json` when saving or resuming the run.
 - **OUTPUT_DIR = `refine-logs/`** — Directory for round files and final report.
@@ -77,7 +79,7 @@ Long-running refinement sessions may fail mid-way (e.g., API timeout, context co
 |-------|--------|---------|
 | `phase` | `"anchor"` / `"proposal"` / `"review"` / `"refine"` / `"done"` | Last **completed** phase |
 | `round` | 0–MAX_ROUNDS | Current round number |
-| `threadId` | string or null | Reviewer thread ID for `codex-reply` continuity |
+| `threadId` | string or null | Reviewer thread ID for `codex exec resume` continuity |
 | `last_score` | number or null | Most recent overall score from reviewer |
 | `last_verdict` | string or null | Most recent verdict (READY / REVISE / RETHINK) |
 | `status` | `"in_progress"` / `"completed"` | Loop status |
@@ -328,18 +330,18 @@ Use this structure:
 
 Send the proposal to GPT-6-Sol for an **elegance-first, frontier-aware,
 method-first** review. The reviewer should spend most of the critique budget
-on the method itself, not on expanding the experiment menu. For Codex MCP, do
+on the method itself, not on expanding the experiment menu. For Codex CLI, do
 not inline the whole rubric + proposal once the prompt becomes large. Instead,
 write `refine-logs/codex_round_1_review_bundle.md` containing the instructions
 below plus the absolute path to `refine-logs/round-0-initial-proposal.md`, then
-keep the MCP prompt short:
+keep the CLI prompt short:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-mcp__codex__codex:
+codex exec:
   model: REVIEWER_MODEL
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Read the review bundle at <absolute path to
     refine-logs/codex_round_1_review_bundle.md> and follow all instructions in
@@ -526,7 +528,7 @@ Save to `refine-logs/round-N-refinement.md`:
 ### Phase 4: Re-evaluation (Round 2+)
 
 Send the revised proposal back to GPT-6-Sol in the **same thread**. Again, keep
-the MCP payload short: write `refine-logs/codex_round_N_review_bundle.md`
+the CLI payload short: write `refine-logs/codex_round_N_review_bundle.md`
 containing the re-evaluation instructions below, the key changes, and the
 absolute path to `refine-logs/round-N-refinement.md`, then ask Codex to read
 that bundle file.
@@ -534,7 +536,7 @@ that bundle file.
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-mcp__codex__codex-reply:
+codex exec resume:
   threadId: [saved from Phase 2]
   # inherits the thread's model/effort — do not re-send
   prompt: |
@@ -751,8 +753,8 @@ Suggested next step: /experiment-plan
 - **Minimal experiments.** Inside this skill, experiments only need to prove the core claims.
 - **Review the mechanism, not the parts count.** A long module list is not novelty.
 - **Pushback is encouraged.** If reviewer feedback causes drift or unnecessary complexity, argue back with evidence.
-- **ALWAYS use `config: {"model_reasoning_effort": "high"}`** for all Codex review calls.
-- **Save `threadId` from Phase 2** and use `mcp__codex__codex-reply` for later rounds.
+- **ALWAYS use `config: {"model_reasoning_effort": "xhigh"}`** for all Codex review calls.
+- **Save `threadId` from Phase 2** and use `codex exec resume` for later rounds.
 - **Do not fabricate results.** Only describe expected evidence and planned experiments.
 - **Be specific about compute and data assumptions.** Vague "we'll train a model" is not enough.
 - **Document everything.** Save every raw review, every anchor check, every simplicity check, and every major method change.

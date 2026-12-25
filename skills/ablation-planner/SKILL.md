@@ -2,7 +2,7 @@
 name: ablation-planner
 description: "Use when main results pass result-to-claim (claim_supported=yes or partial) and ablation studies are needed for paper submission."
 argument-hint: "[method-description-or-claim]"
-allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__codex__codex, mcp__codex__codex-reply
+allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit
 ---
 
 # Ablation Planner
@@ -30,7 +30,7 @@ CC reads available project files to build the full picture:
 ### Step 2: Codex Designs Ablations
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   prompt: |

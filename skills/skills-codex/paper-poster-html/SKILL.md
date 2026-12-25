@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigra
 # Paper Poster (HTML): measurement-gated poster generation
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -85,7 +85,7 @@ paper (.tex / PDF) ──► content plan + claim→evidence audit (fresh review
   If unresolved, the install is broken: abort and tell the user to re-install (Policy A
   — the gates ARE the skill; never improvise replacements).
 - **REVIEWER_MODEL** = `gpt-6-astra`, reasoning effort `xhigh`, **fresh reviewer agent per
-  review call** (a new `spawn_agent:` every time; never reuse a reviewer agent across
+  review call** (a new `codex exec:` every time; never reuse a reviewer agent across
   review boundaries).
 - **CANVAS** — from the venue's official spec, looked up live in Phase 0. Never assume.
   (Known anchor: ICLR 2026 main = 185×90 cm landscape per its official printing
@@ -163,7 +163,7 @@ never reverted.
    > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
    ```text
-   spawn_agent:
+   codex exec:
      model: gpt-6-astra
      reasoning_effort: xhigh
      message: |
@@ -306,7 +306,7 @@ executor framing:
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |

@@ -2,14 +2,14 @@
 name: auto-review-loop
 description: Autonomous multi-round research review loop. In Copilot CLI it defaults to the native complementary rubber-duck subagent with host-event model evidence; elsewhere it uses Codex, while explicit external reviewer overrides remain available. Implements fixes and re-reviews until a policy-approved positive assessment or max rounds is reached.
 argument-hint: "[topic-or-scope]"
-allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, Task, mcp__codex__codex, mcp__codex__codex-reply, mcp__manual_review__review, mcp__manual_review__review_reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, Task, mcp__manual_review__review, mcp__manual_review__review_reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Auto Review Loop: Autonomous Research Improvement
 
 > 🔒 **Do not wrap this skill in `/loop`, `/schedule`, or `CronCreate`.** It
 > already loops internally (review → fix → re-review) and the reviewer carries
-> round-to-round memory in one `threadId` (`codex-reply`). An external timer
+> round-to-round memory in one `threadId` (`codex exec resume`). An external timer
 > re-enters from the top each tick — fresh `threadId`, reviewer memory reset —
 > firing the verdict on wall-clock time instead of on artifact change: zero new
 > signal, full token cost. If you want to schedule something, schedule the
@@ -141,8 +141,8 @@ When calling the reviewer, branch on REVIEWER_BACKEND:
   See `shared-references/reviewer-routing.md` for the full copilot contract.
 
 **If REVIEWER_BACKEND = `codex`:**
-  Use `mcp__codex__codex` for new review threads.
-  Use `mcp__codex__codex-reply` for follow-up rounds (reuse threadId).
+  Use `codex exec` for new review threads.
+  Use `codex exec resume` for follow-up rounds (reuse threadId).
 
 **If REVIEWER_BACKEND = `manual`:**
   Use `mcp__manual_review__review` for new review threads with:
@@ -266,7 +266,7 @@ uses its host-event evidence sidecar.
      - Read `review-stage/AUTO_REVIEW.md` to restore full context of prior rounds *(fall back to `./AUTO_REVIEW.md`)*
      - If `pending_experiments` is non-empty, check if they have completed (e.g., check screen sessions)
      - Resume from the next round (round = saved round + 1)
-     - Use `reviewer_backend` to determine continuation: `codex-reply` for codex; a fresh marker/challenge/rubber-duck/evidence cycle for `copilot-native`; a fresh `copilot --agent` subprocess with the saved profile/model for compatibility `copilot`; `manual_review_reply` for manual
+     - Use `reviewer_backend` to determine continuation: `codex exec resume` for codex; a fresh marker/challenge/rubber-duck/evidence cycle for `copilot-native`; a fresh `copilot --agent` subprocess with the saved profile/model for compatibility `copilot`; `manual_review_reply` for manual
      - Log: "Recovered from context compaction. Resuming at Round N."
 2. Read project narrative documents, memory files, and any prior review documents. **When `COMPACT = true` and compact files exist**: read `findings.md` + `EXPERIMENT_LOG.md` instead of full `review-stage/AUTO_REVIEW.md` and raw logs — saves context window.
 3. Read recent experiment results (check output directories, logs)
@@ -373,9 +373,9 @@ If REVIEWER_BACKEND = `copilot`, enforce opposite-family routing from the declar
   verify it is known and differs from `executor_family`. If not, fail closed.
 - Verify `copilot --help` exposes `--model`, `--effort`, and `--allow-tool`.
   Older/unpinned CLIs are `REVIEW_UNAVAILABLE`.
-- Adapt the Codex MCP calls below to use the **`copilot --agent`** subprocess
+- Adapt the Codex CLI calls below to use the **`copilot --agent`** subprocess
   (documented Copilot CLI form):
-  - Replace `mcp__codex__codex` with `copilot --agent "<profile>" --model "<parsed-model>" --effort xhigh --allow-tool=read --prompt "..."`
+  - Replace `codex exec` with `copilot --agent "<profile>" --model "<parsed-model>" --effort xhigh --allow-tool=read --prompt "..."`
   - Each round is a fresh `copilot --agent` call with the same profile +
     `review-stage/REVIEWER_MEMORY.md` artifact carrying round-to-round state.
   - The prompt text and Review Tracing are identical to the Codex path.
@@ -384,7 +384,7 @@ If REVIEWER_BACKEND = `copilot`, enforce opposite-family routing from the declar
     exec): emit `REVIEW_UNAVAILABLE`.
   See `shared-references/reviewer-routing.md`.
 
-**If REVIEWER_BACKEND ∈ {codex, manual}:** use the backend-specific MCP call per the
+**If REVIEWER_BACKEND ∈ {codex, manual}:** use the backend-specific call per the
 Reviewer Calling Convention above. The prompt text is the same regardless of backend.
 
 ##### Medium (default) — MCP Review
@@ -394,7 +394,7 @@ Send comprehensive context to the independent reviewer using the selected backen
 *For codex backend:*
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   prompt: |
@@ -447,7 +447,7 @@ mcp__codex__codex:
 
 *For manual backend:* use `mcp__manual_review__review` with the `prompt` text above and `config: {"model_reasoning_effort": "xhigh", "executor_model": "<actual executor model>", "require_reviewer_model": true}`. Save the returned `threadId`.
 
-If this is round 2+, use `mcp__codex__codex-reply` (codex) or `mcp__manual_review__review_reply` (manual) with the saved threadId.
+If this is round 2+, use `codex exec resume` (codex) or `mcp__manual_review__review_reply` (manual) with the saved threadId.
 
 ##### Hard — MCP Review + Reviewer Memory
 
@@ -456,7 +456,7 @@ Same as medium, but **prepend Reviewer Memory** to the prompt. Use the selected 
 *For codex backend:*
 
 ```
-mcp__codex__codex:
+codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   prompt: |
@@ -811,7 +811,7 @@ copilot --agent "$REVIEWER_PROFILE" --model "$REVIEWER_MODEL" \
 
 *For codex:*
 ```
-mcp__codex__codex-reply:
+codex exec resume:
   threadId: [saved]
   # inherits the thread's model/effort — do not re-send
   prompt: |
@@ -1053,7 +1053,7 @@ marker/challenge/rubber-duck/evidence cycle with a new run-scoped REVIEW
 artifact set, with paths to
 `review-stage/REVIEWER_MEMORY.md` and current inputs. *For compatibility
 copilot:* fresh `copilot --agent` subprocess with the same profile + memory
-artifact. *For codex:* `mcp__codex__codex-reply` with the saved threadId. *For
+artifact. *For codex:* `codex exec resume` with the saved threadId. *For
 manual:* `mcp__manual_review__review_reply` with the saved threadId. *For
 antigravity/grok/claude-code:* use the saved route's continuation tool and fixed
 session options from `reviewer-backends.md`, with the same changed-file and
@@ -1129,7 +1129,7 @@ copilot --agent "$REVIEWER_PROFILE" --model "$REVIEWER_MODEL" \
   --effort xhigh --allow-tool=read --prompt "$(cat "$PROMPTFILE")"
 # ARIS_ROUND2_COPILOT_END
 
-[For codex:] mcp__codex__codex-reply:
+[For codex:] codex exec resume:
   threadId: [saved from round 1]
   # inherits the thread's model/effort — do not re-send
   prompt: |

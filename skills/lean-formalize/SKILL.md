@@ -2,13 +2,13 @@
 name: lean-formalize
 description: "Develop and verify a mathematical proof in Lean, continue an incomplete Lean project, or audit whether it proves the original statement. Connect actual inputs to intermediate lemmas, assemble the target theorem, check its transitive axioms, and provide a reproducible handoff. Use when Lean is requested or a specific proof obligation benefits from formal verification; use proof-writer for ordinary mathematical drafting."
 argument-hint: "[statement, proof file, Lean project, or audit request]"
-allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, Skill, mcp__codex__codex, mcp__codex__codex-reply, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, Skill, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Lean Formalize
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
+> resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -265,10 +265,10 @@ review service. For delegated proof work, follow the applicable
 interfaces, and integrate each result at its real caller.
 
 On Claude Code, use the host's file/shell tools for Lean and `Agent` for useful
-parallel proof work. The default reviewer is Codex MCP: start with
-`mcp__codex__codex`, an explicit project `cwd`, read-only sandbox, and the
+parallel proof work. The default reviewer is Codex CLI: start with
+`codex exec`, an explicit project `cwd`, read-only sandbox, and the
 model/effort pair resolved from the routing reference. Continue that review with
-`mcp__codex__codex-reply` using its saved session identity and prompt. Start fresh
+`codex exec resume` using its saved session identity and prompt. Start fresh
 contexts for A and C; B repair checks may continue the reviewer that found the
 issue. Verify the executor/reviewer families rather than assuming that every
 host running this mainline skill is Claude.

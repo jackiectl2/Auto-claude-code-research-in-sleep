@@ -26,7 +26,7 @@ Autonomously iterate: review → implement fixes → re-review, until the extern
 - **REVIEWER_BACKEND = `codex`** — Default: a fresh Codex reviewer at xhigh. Resolve `— reviewer:`, project `.aris/reviewer.json`, then this default using `reviewer_route.py` (`--host codex --tier regular`), per [reviewer-backends.md](../shared-references/reviewer-backends.md). Gemini/Antigravity, Grok, and Claude Code use that contract at every review slot below. Legacy `oracle-pro` rules remain in `reviewer-routing.md`.
 - **HUMAN_CHECKPOINT = false** — When `true`, pause after each round's review (Phase B) and present the score + weaknesses to the user. Wait for user input before proceeding to Phase C. The user can: approve the suggested fixes, provide custom modification instructions, skip specific fixes, or stop the loop early. When `false` (default), the loop runs fully autonomously.
 - **COMPACT = false** — When `true`, (1) read `EXPERIMENT_LOG.md` and `findings.md` instead of parsing full logs on session recovery, (2) append key findings to `findings.md` after each round.
-- **REVIEWER_DIFFICULTY = medium** — Controls adversarial depth: `medium` uses normal Codex xhigh review through `spawn_agent` / `send_input`; `hard` adds Reviewer Memory and Debate Protocol; `nightmare` adds direct repository-reading adversarial verification by an independent reviewer.
+- **REVIEWER_DIFFICULTY = medium** — Controls adversarial depth: `medium` uses normal Codex xhigh review through `codex exec` / `codex exec resume`; `hard` adds Reviewer Memory and Debate Protocol; `nightmare` adds direct repository-reading adversarial verification by an independent reviewer.
 - **RENDER_HTML = true** — When `true` (default), auto-render `review-stage/AUTO_REVIEW.md` to HTML on loop termination via `/render-html`. Uses `--no-review` because this converts the existing traced review without adding another verdict. Set `false` to skip.
 
 > 💡 Override: `/auto-review-loop "topic" — compact: true, human checkpoint: true, difficulty: hard`
@@ -34,7 +34,7 @@ Autonomously iterate: review → implement fixes → re-review, until the extern
 ## Claude-Aligned Reviewer Memory and Debate
 
 Use the resolved reviewer for the initial review, continuation, rebuttal, and
-fresh nightmare review. Existing `spawn_agent` / `send_input` blocks below are
+fresh nightmare review. Existing `codex exec` / `codex exec resume` blocks below are
 the default Codex examples; keep their substantive prompts for other routes.
 Check completion and primary-file coverage on every call. Missing tools or
 unreadable required evidence gives `REVIEW_UNAVAILABLE`, never self-review.
@@ -56,7 +56,7 @@ In hard and nightmare modes, the reviewer must actively look for omissions, unsu
 For `difficulty: hard` and `nightmare`, use the **Debate Protocol** after a critical review:
 
 1. Codex writes a concise rebuttal with evidence, not spin.
-2. Send the rebuttal to the same reviewer via its saved continuation tool (`send_input` for native Codex).
+2. Send the rebuttal to the same reviewer via its saved continuation tool (`codex exec resume` for Codex CLI).
 3. The reviewer rules which objections are resolved, unresolved, or newly discovered.
 4. Only mark a concern resolved when the reviewer accepts the rebuttal.
 
@@ -83,7 +83,7 @@ Long-running loops may hit the context window limit, triggering automatic compac
 ```
 
 - **`run_id`** — Globally unique per invocation. Generated on fresh start as `run_<YYYYMMDD>_<8-char-hex>` (e.g., `run_20260713_a1b2c3d4`). Preserved across round writes. On resume, read from state file unchanged. This binds all round state and acquittal receipts to one run.
-- **Reviewer state** — Save the resolved route, cwd and session id, requested/reported model and actual effort, completion/scope, independence and acceptance for each round. On resume, use this saved route instead of re-reading a changed project default. Legacy `agent_id` means native Codex. Switching provider/model/fixed options requires a new session; record that transition.
+- **Reviewer state** — Save the resolved route, cwd and session id, requested/reported model and actual effort, completion/scope, independence and acceptance for each round. On resume, use this saved route instead of re-reading a changed project default. Legacy `agent_id` means Codex CLI. Switching provider/model/fixed options requires a new session; record that transition.
 
 **Write this file at the end of every Phase E** (after documenting the round). Overwrite each time — only the latest round's state matters. The `run_id` field MUST persist unchanged across overwrites within the same run.
 
@@ -149,7 +149,7 @@ artifacts. Keep that session id distinct from the ordinary reviewer.
 Send comprehensive context to the external reviewer:
 
 ```
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -200,7 +200,7 @@ spawn_agent:
     Say plainly when something is correct. Do not manufacture findings.
 ```
 
-If this is round 2+, use the saved route's continuation tool (`send_input` for native Codex) to maintain continuity.
+If this is round 2+, use the saved route's continuation tool (`codex exec resume` for Codex CLI) to maintain continuity.
 
 ##### Hard — Codex Review + Reviewer Memory
 
@@ -293,10 +293,10 @@ After parsing the review, Codex writes a structured rebuttal for up to three hig
 ```
 
 Send the rebuttal to the same reviewer via its continuation protocol. The
-native Codex example is:
+Codex CLI example is:
 
 ```text
-send_input:
+codex exec resume:
   target: [saved reviewer id]
   message: |
     Please rule on the author's rebuttal below.
@@ -410,7 +410,7 @@ This is the authoritative record. Do NOT truncate or paraphrase.]
 
 **Write `review-stage/REVIEW_STATE.json`** with current `run_id`, round, resolved route/session/cwd, requested and reported identity, completion/scope, independence/acceptance, score, verdict, and pending experiments. The `run_id` field MUST persist unchanged from initialization; do NOT regenerate it per round.
 
-**If the stop gate returns a qualifying positive:** append a receipt to `review-stage/ACQUITTAL_LOG.jsonl`. Use the actual backend/effort and assurance from this round; a native Codex example is:
+**If the stop gate returns a qualifying positive:** append a receipt to `review-stage/ACQUITTAL_LOG.jsonl`. Use the actual backend/effort and assurance from this round; a Codex CLI example is:
 ```
 {"run_id":"<current-run_id>","round":<N>,"backend":"codex","effort":"xhigh","verdict":"<ready|almost>","score":<score>,"review_independence":"same-family","acceptance_status":"provisional","trace_id":"<skill>/<YYYY-MM-DD>_run<NN>","timestamp":"<ISO8601>"}
 ```
@@ -473,7 +473,7 @@ When loop ends (positive assessment or max rounds):
 ## Prompt Template for Round 2+
 
 ```
-send_input:
+codex exec resume:
   target: [saved from round 1]
   # inherits the agent's model/effort — do not re-send
   message: |

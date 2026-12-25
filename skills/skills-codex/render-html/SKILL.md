@@ -2,13 +2,13 @@
 name: render-html
 description: "Render an ARIS Markdown / JSON artifact (IDEA_REPORT, AUTO_REVIEW, KILL_ARGUMENT, PAPER_PLAN, research-wiki state, etc.) into a single-file HTML view designed for human reading. Use when the user says \"渲染 HTML\", \"出一份 HTML 报告\", \"render html\", \"make this readable\", \"export to html\", or wants a polished web-rendered view of a Markdown artifact."
 argument-hint: "<input.md> [--template academic|dashboard] [--out <path>] [--title ...] [--state <state.json>] [--json <sidecar.json>] [--offline] [--review|--no-review]"
-allowed-tools: Bash(*), Read, Write, spawn_agent, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
+allowed-tools: Bash(*), Read, Write, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # /render-html: Markdown → single-file HTML for human reading
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -42,7 +42,7 @@ allowed-tools: Bash(*), Read, Write, spawn_agent, mcp__antigravity__antigravity,
 ## Core invariants
 
 - **MD / JSON is canonical, HTML is generated view.** Edit the source, then re-render. Do not hand-edit the HTML.
-- **Fresh review at the artifact boundary.** Academic-template HTML uses the selected reviewer in a fresh context. With the default native Codex reviewer the result is same-family provisional; a completed positive selected review with known different model families may provide accepted review. Dashboard HTML skips review by default but accepts `--review`.
+- **Fresh review at the artifact boundary.** Academic-template HTML uses the selected reviewer in a fresh context. With the default Codex CLI reviewer the result is same-family provisional; a completed positive selected review with known different model families may provide accepted review. Dashboard HTML skips review by default but accepts `--review`.
 - **Drift detection.** Every rendered HTML embeds the source path, SHA256, and generation timestamp in `<meta>` tags AND in the visible page header. If the HTML and source diverge, the meta tells you which version of the source produced it.
 - **Single-file output.** No build system, no separate CSS, no `node_modules`. Just one `.html`.
 - **CDN-friendly default, `--offline` fallback.** MathJax 3 and highlight.js load from `cdn.jsdelivr.net` by default. Pass `--offline` to skip both — math will appear as raw `$x$`, code blocks won't get syntax highlighting, but everything stays readable.
@@ -107,7 +107,7 @@ python3 "$RENDER_HTML" docs/SKILLS_CATALOG.md --lang en
 
 # Skip review (academic template otherwise reviews by default)
 python3 "$RENDER_HTML" idea-stage/IDEA_REPORT.md
-# … then the skill skips the spawn_agent review step if --no-review
+# … then the skill skips the codex exec review step if --no-review
 # was on the command line. Pass --review to a dashboard render to force it.
 ```
 
@@ -140,7 +140,7 @@ Use the resolver above to get `$RENDER_HTML`, then invoke. The script writes the
 
 **Decide whether to run review.** Academic-template HTML is reviewed by the selected reviewer in a fresh
 context with no author history before being claimed as reviewed. The default
-native Codex route records `review_independence: same-family` and
+Codex CLI route records `review_independence: same-family` and
 `acceptance_status: provisional`; a completed positive selected review with known different model families records cross-family accepted.
 Resolution:
 
@@ -155,7 +155,7 @@ So:
 - `--template dashboard` → no review by default. Force with `--review`.
 - Phase 2 workflow auto-emit (planned) follows the same rule.
 
-**If `should_review` is true**, fire a fresh `spawn_agent` call (NEVER `send_input`; pin `model: gpt-6-astra` + `reasoning_effort: xhigh` per `../shared-references/reviewer-routing.md`) with the prompt below. The reviewer reads the source MD + generated HTML directly; it does **not** see this skill's intermediate state.
+**If `should_review` is true**, fire a fresh `codex exec` call (NEVER `codex exec resume`; pin `model: gpt-6-astra` + `reasoning_effort: xhigh` per `../shared-references/reviewer-routing.md`) with the prompt below. The reviewer reads the source MD + generated HTML directly; it does **not** see this skill's intermediate state.
 
 **Scope of review (narrow on purpose).** The HTML reviewer audits **render fidelity / safety / structure only** — not claim truthfulness. Claim audit belongs upstream (`/paper-claim-audit`, `/research-review`, `/result-to-claim`). Specifically the reviewer checks:
 
@@ -165,7 +165,7 @@ So:
 4. **Safety / escaping** — no raw `<script>` / `onclick=` / `javascript:` / unreplaced placeholders / template-leak survives
 5. **Expected-difference allowance** — frontmatter strip, generated header/footer/meta, TOC insert, sanitized unsafe HTML are all expected, not flagged
 
-**Codex prompt (mandatory shape).** Send this as a fresh reviewer call (`spawn_agent`, NOT `send_input`):
+**Codex prompt (mandatory shape).** Send this as a fresh reviewer call (`codex exec`, NOT `codex exec resume`):
 
 ```
 You are an independent ARIS HTML render auditor. This is a fresh review thread.

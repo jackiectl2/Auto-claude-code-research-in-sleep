@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__antigravity__antigra
 # Proof Checker: Rigorous Mathematical Verification & Fixing
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -32,7 +32,7 @@ Systematically verify a mathematical proof via fresh-agent adversarial review, f
 - MAX_REVIEW_ROUNDS = 3
 - REVIEWER_MODEL = `gpt-6-astra` via Codex reviewer agent, reasoning effort
   `ultra` for this deep-audit skill (capability fallback never below `xhigh`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex reviewer agent (`spawn_agent`, ultra — deep-audit tier). Override with `— reviewer: oracle-pro` for GPT-5.5 Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex reviewer agent (`codex exec`, ultra — deep-audit tier). Override with `— reviewer: oracle-pro` for GPT-5.5 Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
 - AUDIT_DOC: `PROOF_AUDIT.md` at the paper directory root, alongside `main.tex` (cumulative log; when invoked via `/paper-writing`, this is `paper/PROOF_AUDIT.md`)
 - REPORT_TEX: `proof_audit_report.tex` (formal before/after PDF)
 - STATE_FILE: `PROOF_CHECK_STATE.json` (for recovery)
@@ -247,7 +247,7 @@ Submit the **complete proof content** with the following **mandatory reviewer ch
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: ultra
   message: |
@@ -360,7 +360,7 @@ pdflatex -interaction=nonstopmode <file>.tex 2>&1 | grep -E "Error|Warning|undef
 
 ### Phase 3: Re-Review (Codex GPT-6-Astra ultra)
 
-Launch a fresh reviewer agent for the next review round. Do not use `send_input` here; proof-checker keeps each round independent. Request the same mandatory checklist.
+Launch a fresh reviewer agent for the next review round. Do not use `codex exec resume` here; proof-checker keeps each round independent. Request the same mandatory checklist.
 
 Check acceptance gate. If not met, repeat Phases 2-3 (up to MAX_REVIEW_ROUNDS).
 
@@ -381,7 +381,7 @@ For any fix that resolved a FATAL or CRITICAL issue, submit the **fixed section 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: ultra
   message: |
@@ -490,7 +490,7 @@ python3 "$WIKI_SCRIPT" add_claim research-wiki/ --slug "<stable-theorem-id>" \
 - **Codex executor analyzes and implements; a fresh Codex reviewer provides adversarial review.** Base review remains same-family/provisional.
 - **Codex reasoning always ultra** (deep-audit tier): never below `xhigh` — only the capability fallback in `reviewer-routing.md` may step down, and only on explicit capability errors.
 - **Send full content**: Don't summarize — send actual math for line-by-line checking.
-- **Fresh reviewer agents**: Save each returned `agent_id` for traceability, but launch a new `spawn_agent` for each review round. Do not use `send_input` across proof-checker rounds.
+- **Fresh reviewer agents**: Save each returned `agent_id` for traceability, but launch a new `codex exec` for each review round. Do not use `codex exec resume` across proof-checker rounds.
 
 ### Fix quality
 - **Minimal fixes**: Fix exactly what's broken, nothing more.
@@ -586,7 +586,7 @@ must carry an explicit justification in `summary` + `details.issues`.
 
 ### Thread independence
 
-Every invocation uses a fresh reviewer agent. Never use `send_input` across
+Every invocation uses a fresh reviewer agent. Never use `codex exec resume` across
 proof-checker runs. Do not accept prior audit outputs
 (PAPER_CLAIM_AUDIT, CITATION_AUDIT, EXPERIMENT_LOG) as input — the fresh
 thread preserves reviewer independence per

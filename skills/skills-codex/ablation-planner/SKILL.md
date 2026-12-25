@@ -30,7 +30,7 @@ Read available project files to build the full picture:
 ### Step 2: Codex Designs Ablations
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |

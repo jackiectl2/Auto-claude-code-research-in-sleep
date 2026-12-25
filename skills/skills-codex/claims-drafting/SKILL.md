@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, mcp_
 # Claims Drafting: The Core Patent Skill
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -148,7 +148,7 @@ Start the examiner review with a dedicated Codex reviewer agent at xhigh reasoni
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -186,13 +186,13 @@ If the examiner review identifies issues:
 1. Address all CRITICAL issues (anticipation, obviousness, indefiniteness)
 2. Address MAJOR issues (scope too narrow, missing support, weak fallbacks)
 3. Consider MINOR issues (antecedent basis, formatting)
-4. Re-submit to the same examiner via `send_input` using the saved reviewer id
+4. Re-submit to the same examiner via `codex exec resume` using the saved reviewer id
 5. Repeat up to `MAX_CLAIM_REVISION_ROUNDS` times
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-send_input:
+codex exec resume:
   target: [saved reviewer id from Step 5]
   message: |
     Here is the revised claim set after addressing the previous office action.

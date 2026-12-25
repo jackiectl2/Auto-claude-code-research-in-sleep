@@ -6,7 +6,7 @@ description: "Draft a structured grant proposal from research ideas and literatu
 # Grant Proposal: From Research Ideas to Fundable Application
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -436,14 +436,14 @@ Invoke `/research-review` on the complete draft for grant-type-specific evaluati
 
 > If the selected reviewer is unavailable, record `REVIEW_UNAVAILABLE` in `GRANT_REVIEW.md`. The proposal remains an explicitly unreviewed draft; do not switch providers automatically.
 
-If `/research-review` is invoked (preferred), it handles the external review internally. If you run the reviewer directly, use `spawn_agent` for Round 1 and `send_input` for follow-up rounds.
+If `/research-review` is invoked (preferred), it handles the external review internally. If you run the reviewer directly, use `codex exec` for Round 1 and `codex exec resume` for follow-up rounds.
 
 #### Round 1 (full draft review):
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -476,7 +476,7 @@ If MAX_REVIEW_ROUNDS > 1 and revisions were applied:
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
-send_input:
+codex exec resume:
   target: [saved from Round 1]
   message: |
     [Round N review of revised [GRANT_TYPE] [GRANT_SUBTYPE] proposal]
@@ -501,7 +501,7 @@ Parse reviewer feedback into severity levels:
 - **MAJOR** — significant weaknesses. Fix before submission.
 - **MINOR** — suggestions for improvement. Fix if time allows.
 
-Implement CRITICAL and MAJOR fixes. If MAX_REVIEW_ROUNDS > 1, re-submit for another round via `send_input`.
+Implement CRITICAL and MAJOR fixes. If MAX_REVIEW_ROUNDS > 1, re-submit for another round via `codex exec resume`.
 
 #### 5.2 Generate Output
 

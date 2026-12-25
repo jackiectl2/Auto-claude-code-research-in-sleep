@@ -42,13 +42,16 @@ No budget limit. Every knob to maximum. For top-venue submission sprints.
 
 ### Discovery & Planning
 
+Apply an explicit project seed policy as a dimension override of the generic
+seed row. It leaves the other experiment targets and discovery effort unchanged.
+
 | Skill | Dimension | lite | balanced | max | beast |
 |-------|-----------|------|----------|-----|-------|
 | research-lit | papers found | 6-8 | 10-15 | 18-25 | 40-50 |
 | research-lit | query variants | 2 | 5 | 8 | 15+ |
 | research-lit | deep reads | 3 | 5-8 | 8 | 15+ |
 | idea-creator | ideas generated | 4-6 | 8-12 | 12-16 | 20-30 |
-| idea-creator | pilots | 1-2 | 2-3 | 3-4 | 5-6 |
+| idea-creator | pilots | 2-4 | 3-5 | 5-6 | 8-10 |
 | novelty-check | claims checked | 2-3 | 3-4 | 4-6 | all |
 | novelty-check | closest works | top-3 | top-5 | top-8 | top-10+ |
 | research-refine | max rounds | 3 | 5 | 7 | 10+ |

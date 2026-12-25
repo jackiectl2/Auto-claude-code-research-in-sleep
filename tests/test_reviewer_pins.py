@@ -8,7 +8,7 @@ silently runs whatever ~/.codex/config.toml says — so an unpinned call block
 defeats the routing contract (skills/shared-references/reviewer-routing.md).
 
 Scope (deliberately narrow, so prose can't false-positive):
-- fenced code blocks whose first non-blank line starts with `mcp__codex__codex:`
+- fenced code blocks whose first non-blank line starts with `codex exec:` or a legacy fresh Codex header
   (fresh threads — `codex-reply` blocks are exempt: replies inherit the thread)
 - fenced code blocks whose first non-blank line starts with `spawn_agent:`
   (codex-native mirror fresh reviewer agents)
@@ -21,6 +21,13 @@ import sys
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FLOOR = {"xhigh", "max", "ultra"}
+# Explicit fork research/paper profiles. Never relax unpinned or discovery calls.
+SOL_HIGH_PROFILES = {
+    "ablation-planner", "auto-paper-improvement-loop", "auto-review-loop",
+    "citation-audit", "experiment-bridge", "figure-spec", "kill-argument",
+    "paper-claim-audit", "paper-figure", "paper-plan", "paper-write", "paper-writing",
+    "result-to-claim", "training-check",
+}
 MODEL_RE = re.compile(r"^\s*(?:- )?`?[\"']?model[\"']?`?:\s*(?:[\"'`]?gpt-|REVIEWER_MODEL)", re.M)
 EFFORT_RE = re.compile(r"(?:model_)?reasoning_effort[\"'`]?:\s*[\"'`]?([a-z]+)")
 
@@ -63,7 +70,7 @@ def check_repo(root=REPO):
             rel = os.path.relpath(path, root)
             for block in _fenced_blocks(open(path, encoding="utf-8").read()):
                 head = _first_token(block)
-                fresh = head.startswith("mcp__codex__codex:") or head.startswith("spawn_agent:")
+                fresh = head.startswith(("codex exec:", "mcp__codex__codex:", "spawn_agent:"))
                 if not fresh:
                     continue
                 if not MODEL_RE.search(block):
@@ -71,6 +78,10 @@ def check_repo(root=REPO):
                 m = EFFORT_RE.search(block)
                 if m is None:
                     problems.append(f"{rel}: fresh reviewer block lacks an effort pin ({head})")
+                elif (head == "codex exec:" and m.group(1) == "high"
+                      and os.path.basename(dirpath) in SOL_HIGH_PROFILES
+                      and re.search(r"^\s*model: gpt-6-sol\s*$", block, re.M)):
+                    continue
                 elif m.group(1) not in FLOOR:
                     problems.append(f"{rel}: effort '{m.group(1)}' below review floor ({head})")
     return problems

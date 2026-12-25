@@ -5,8 +5,10 @@ description: "Generate and rank research ideas given a broad direction. Use when
 
 # Research Idea Creator
 
+> **When .aris/discovery.json exists:** Read DISCOVERY.md and resolve the effective RUN before Phase 0. Project routing supersedes the provider examples below. Use the selected Wiki analysis and landscape workers independently. Preserve ARIS evidence, fan-out, coverage, feasibility and verdict checks.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -28,13 +30,13 @@ Reviewer overrides apply to Phase 4 and reviewer-bearing children. Phase 2
 brainstorming and native lens workers keep their existing generation model; do
 not pass a selected MCP reviewer model into a native generation call.
 
-- **PILOT_MAX_HOURS = 16** — Maximum estimated wall-clock runtime for one pilot. If longer, redesign the diagnostic or flag "needs manual pilot".
-- **PILOT_TIMEOUT_HOURS = 24** — Pilot-level fallback timeout, not a guaranteed Slurm allocation; stop a pilot that actually runs longer and collect partial results.
+- **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot. If longer, redesign the diagnostic or flag "needs manual pilot".
+- **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not a guaranteed Slurm allocation; stop a pilot that actually runs longer and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Request one or two GPUs according to the target model's memory and measured parallel benefit; do not default to one solely to save time or GPUs.
-- **MAX_PILOT_IDEAS = 3** — Pilot at most 3 ideas; schedule them within the project's GPU concurrency limit. Additional ideas are validated on paper only.
-- **MAX_TOTAL_GPU_HOURS = 196** — Total budget across all pilots; count GPU allocation multiplied by actual running hours.
-- **REVIEWER_MODEL = `gpt-6-astra`** — Model used via a secondary Codex agent for brainstorming and review. For `backend=codex`, use an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`).
-- **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh reviewer through `spawn_agent` / `send_input`. Use `--reviewer: oracle-pro` only when explicitly requested; if Oracle is unavailable, warn and fall back to Codex xhigh.
+- **MAX_PILOT_IDEAS = 10** — Select distinct ideas by pipeline effort (lite 2-4, balanced 3-5, max 5-6, beast 8-10). These are planning ranges. Do not fill slots mechanically. Stagger within project limits and count retries and resumed runs against the same GPU-hour budget.
+- **MAX_TOTAL_GPU_HOURS = 480** — Total budget across all pilots; count GPU allocation multiplied by actual running hours.
+- **REVIEWER_MODEL = `gpt-6-astra`** — Standalone reviewer default. Follow the generation pair and configured triage profile below. For `backend=codex`, use an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`).
+- **REVIEWER_BACKEND = `codex`** — Default: direct `codex exec` with explicit thread resume. Use `--reviewer: oracle-pro` only when explicitly requested; if Oracle is unavailable, warn and fall back to Codex xhigh.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 
 > 💡 Override via argument, e.g., `/idea-creator "topic" — pilot budget: 4h per idea, 20h total`.
@@ -43,7 +45,12 @@ not pass a selected MCP reviewer model into a native generation call.
 
 ### Project switch for analytical-lens candidate generation
 
-Before the fan-out below, read `.aris/idea-creator.json` when present. Its
+With .aris/discovery.json, use the effective RUN. For `antigravity`, dispatch
+each frozen lens via tools/research_gemini.py per GEMINI-RESEARCH.md.
+Use native workers for `native`. Preserve coverage and report failures under
+the project policy. Skip the legacy selection block below.
+
+**Legacy projects only (no .aris/discovery.json).** Before the fan-out below, read `.aris/idea-creator.json` when present. Its
 `lens_generator` must be `native`, `gemini-2.5-flash`, `gemini-2.5-pro`, or `gemini-4-argon`; a missing file means
 `native`. Argon requires `paid_authorized: true` (legacy `argon_paid_authorized` also works). A 2.5 model requires verified free-tier use (`free_tier_verified: true`) or explicit paid authorization (`paid_authorized: true`).
 Reject an unknown value instead of silently changing providers.
@@ -70,7 +77,7 @@ remain unchanged.
 
 ### Fan-out contract
 
-When the project switch selects a Gemini model, dispatch the same frozen lens
+Only when a legacy project selects a Gemini API model, dispatch the same frozen lens
 set through the Argon helper above instead of native Codex shards. Keep the
 coverage receipt and cross-model jury boundaries unchanged.
 
@@ -211,13 +218,12 @@ Map the research area to understand what exists and where the gaps are.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
-Use a secondary Codex generation agent for divergent thinking (this is not the reviewer slot):
+With Codex use two fresh, independent `codex exec` calls on this same bundle:
+`gpt-6-sol` xhigh (brainstorm_primary) and `gpt-6.3-astra` high
+(brainstorm_secondary). Do not pass candidate outputs to the other call.
+Respect other selected providers and their generation contracts.
 
-```
-spawn_agent:
-  model: REVIEWER_MODEL
-  reasoning_effort: xhigh
-  message: |
+```text
     You are a senior ML researcher brainstorming research ideas.
 
     Research direction: [user's direction]
@@ -228,7 +234,7 @@ spawn_agent:
     Key gaps identified:
     [paste gaps from Phase 1]
 
-    Generate 8-12 concrete research ideas. For each idea:
+    Generate the effort-selected number of concrete ideas (balanced example: 8-12). For each idea:
     1. One-sentence summary
     2. Core hypothesis (what you expect to find and why)
     3. Minimum viable experiment (what's the cheapest way to test this?)
@@ -260,21 +266,10 @@ spawn_agent:
     is one where the answer matters regardless of which way it goes.
 ```
 
-Save the agent id for follow-up.
-
-Then spawn the **same bundle once more** with `model: gpt-6.1-sol` (same xhigh
-reasoning, a fresh agent) and take the union — the two models fail differently
-as generators, and the union keeps either model's taste from capping the pool.
-This generation does not count as cross-family acceptance. Skip the second
-spawn only if the primary agent already uses both the same model and the same
-effort. Save the IDs of agents actually created. Phase 4's `send_input`
-follow-ups go to the primary agent. Tag each candidate with its source agent,
-model and effort. Merge both sets by mechanical dedup only — never
-drop a candidate for being "weak" (that is the Phase-4 verdict). If the second
-spawn errors (model unavailable on this account), print one WARN line and
-continue single-model.
-
-Save a Review Tracing record for this `spawn_agent` call following `../shared-references/review-tracing.md`, including the landscape summary, prompt summary, raw idea list path, reviewer route, and saved agent id.
+Record both thread IDs, actual models, efforts and sources. Merge the
+union by mechanical dedup only. Neither generator provides acceptance.
+Report missing calls as incomplete coverage. Apply project quota rules.
+Keep Review Tracing evidence for each call.
 
 ### Phase 3: Mechanical consolidation + objective feasibility gate
 
@@ -307,14 +302,25 @@ quality/novelty narrowing.
 
 ### Phase 4: Deep Validation (for top ideas)
 
+**Discovery projects (.aris/discovery.json):** follow DISCOVERY.md and PILOT-POLICY.md instead of
+the default thread/ordering instructions below. Register the full pool.
+Use a fresh blind ranking session per selected ranker (Codex `triage`,
+Gemini subscription, or both independently). Use the assessment questions
+below. Preview slots, verify novelty for the provisional set and replacements,
+then lock the eligible selection. Never resume a generation session to rank.
+Preserve review evidence and each ranker's original ballot.
+
+**Default without .aris/discovery.json:**
+
 For each surviving idea, run a deeper evaluation:
 
 1. **Novelty check**: Use the `/novelty-check` workflow (multi-source search + GPT-6-Astra cross-verification) for each idea
 
-2. **Critical review**: Use GPT-6-Astra via `send_input` (same agent):
+2. **Critical review**: Use a fresh reviewer context:
    ```text
-   send_input:
-     target: [saved reviewer id from the earlier idea review]
+   codex exec:
+     model: REVIEWER_MODEL
+     reasoning_effort: xhigh
      message: |
        Here are our top ideas after filtering:
        [paste surviving ideas with novelty check results]
@@ -324,7 +330,7 @@ For each surviving idea, run a deeper evaluation:
        - What's the strongest objection a reviewer would raise?
        - What's the most likely failure mode?
        - Rank by expected information and upside within the pilot budget — which results would matter most, whichever way they come out?
-       - Which 2-3 would you actually work on?
+       - Which candidates would you actually work on?
 
        Rank; do not rewrite. An objection is answered or recorded as a named
        risk on the idea — never absorbed by adding a module, a gate, or a
@@ -335,9 +341,9 @@ For each surviving idea, run a deeper evaluation:
        deserves a pilot slot and what result would convince you.
    ```
 
-3. **Combine rankings**: Merge your assessment with GPT-6-Astra's ranking. Select top 2-3 ideas for pilot experiments.
+3. **Combine rankings**: Merge your assessment with GPT-6-Astra's ranking. Allocate pilot slots using the selected effort range.
 
-### Phase 5: Parallel Pilot Experiments (for top 2-3 ideas)
+### Phase 5: Parallel Pilot Experiments
 
 Before committing to a full research effort, run cheap pilot experiments to get empirical signal. This is the key differentiator from paper-only validation.
 
@@ -350,7 +356,7 @@ Before committing to a full research effort, run cheap pilot experiments to get 
 
 2. **Deploy when resources permit**: Use `/run-experiment` to launch ready pilots. A two-GPU pilot occupies two of the project's concurrent GPU slots; stagger pilots when their combined requests exceed that limit. Use `run_in_background: true` for pilots that can run concurrently.
 
-3. **Collect results**: Use `/monitor-experiment` to check progress. PILOT_TIMEOUT_HOURS is a fallback, not a promise of 24 hours from Slurm: set each job's walltime under the project's compute policy, including its resumption rule. If a pilot actually exceeds the fallback timeout, stop it and collect partial results. Once all pilots complete (or timeout), compare:
+3. **Collect results**: Use `/monitor-experiment` to check progress. PILOT_TIMEOUT_HOURS is a fallback, not a promise of 32 hours from Slurm: set each job's walltime under the project's compute policy, including its resumption rule. If a pilot actually exceeds the fallback timeout, stop it and collect partial results. Once all pilots complete (or timeout), compare:
    - Which ideas showed positive signal?
    - Which showed null/negative results? Classify each: core-hypothesis refuted at the tested scale, informative negative (often publishable), or underpowered pilot. Record model-size and scale-transfer limitations; do not eliminate a target-scale idea from a smaller proxy's sign alone.
    - Any surprising findings that suggest a pivot?
@@ -359,6 +365,12 @@ Before committing to a full research effort, run cheap pilot experiments to get 
 4. **Re-rank based on empirical evidence**: Update the idea ranking using pilot results. An idea with strong pilot signal jumps ahead of a theoretically appealing but untested idea.
 
 Note: Skip this phase if the ideas are purely theoretical or if no GPU is available. Flag skipped ideas as "needs pilot validation" in the report.
+
+When tracking a discovery RUN, record every pilot and its actual cost.
+Only if pilot_five_states is true, use the five final labels from
+PILOT-POLICY.md in the report and handoff in place of the example labels.
+Keep skipped status and informative negatives separate. Never file unresolved
+results as failed ideas. Otherwise preserve the original pilot decisions.
 
 ### Phase 6: Output — Ranked Idea Report
 
@@ -491,4 +503,4 @@ implement                     → write code
 
 ## Review Tracing
 
-After each `spawn_agent` or `send_input` reviewer call, save the trace following `../shared-references/review-tracing.md`. Include the reviewer route, saved agent id, prompt summary, raw output path, selected ideas, and rejected ideas.
+After each `codex exec` or `codex exec resume` reviewer call, save the trace following `../shared-references/review-tracing.md`. Include the reviewer route, saved agent id, prompt summary, raw output path, selected ideas, and rejected ideas.

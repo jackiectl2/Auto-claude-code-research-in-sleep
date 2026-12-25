@@ -8,7 +8,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__antigravity__antigra
 # Patent Examiner Review via Codex MCP (xhigh reasoning)
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -55,12 +55,12 @@ Before calling the external reviewer, compile a comprehensive briefing:
 
 ### Step 2: Round 1 — Full Examiner Review
 
-Send to `REVIEWER_MODEL` via `spawn_agent` with xhigh reasoning:
+Send to `REVIEWER_MODEL` via `codex exec` with xhigh reasoning:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -142,12 +142,12 @@ For each fix:
 
 ### Step 4: Round 2 — Follow-Up Review
 
-Use `send_input` with the saved reviewer id from Round 1:
+Use `codex exec resume` with the saved reviewer id from Round 1:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```text
-send_input:
+codex exec resume:
   target: [saved reviewer id from Round 1]
   message: |
     Here is the revised patent application after addressing your office action.

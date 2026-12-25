@@ -7,7 +7,7 @@ This contract is referenced by `paper-writing`, `paper-claim-audit`, `citation-a
 Reviewer selection and actual-model evidence follow
 [reviewer-backends.md](reviewer-backends.md) and
 [reviewer-routing.md](reviewer-routing.md). The Codex host default remains a
-fresh native Codex reviewer with same-family/provisional assurance. Selecting
+fresh Codex CLI reviewer with same-family/provisional assurance. Selecting
 Antigravity, Grok or local Claude Code changes the transport, not the audit
 obligations or acceptance threshold.
 

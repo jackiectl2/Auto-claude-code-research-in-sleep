@@ -266,7 +266,7 @@ never fan out the bench.**
 ### `/kill-argument` — Tier 3 sequential fan-out, NO Agent tool
 
 `/kill-argument` is the canonical proof that fan-out is a prompt pattern,
-not a harness feature. It runs **two** fresh Codex `spawn_agent` threads
+not a harness feature. It runs **two** fresh `codex exec` threads
 in series — Thread 1 writes the strongest 200-word rejection memo; Thread
 2 (independent, no `codex-reply`) decomposes that memo into 3-7 atomic
 rejection points and adjudicates each. There is **no `Agent` tool** in

@@ -23,7 +23,7 @@ The reviewer must judge primary artifacts directly. The executor can define the 
 ## Correct Pattern
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -39,7 +39,7 @@ spawn_agent:
 ## Incorrect Pattern
 
 ```text
-spawn_agent:
+codex exec:
   model: gpt-6-astra
   reasoning_effort: xhigh
   message: |
@@ -50,7 +50,7 @@ spawn_agent:
 
 ## Multi-Round Follow-Up
 
-When a skill uses multi-round review, reuse the same reviewer id with `send_input`, but still avoid injecting executor conclusions. Pass revised artifacts or targeted follow-up requests, not spin.
+When a skill uses multi-round review, reuse the same reviewer id with `codex exec resume`, but still avoid injecting executor conclusions. Pass revised artifacts or targeted follow-up requests, not spin.
 
 ## Applies To
 
@@ -63,4 +63,4 @@ This protocol applies to all cross-agent review calls in `skills/skills-codex/`,
 - `paper-figure`
 - `rebuttal`
 - `meta-optimize`
-- any skill that launches a reviewer via `spawn_agent` or continues one via `send_input`
+- any skill that launches a reviewer via `codex exec` or continues one via `codex exec resume`

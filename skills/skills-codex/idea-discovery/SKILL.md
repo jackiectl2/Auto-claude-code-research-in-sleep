@@ -5,8 +5,10 @@ description: "Workflow 1: Full idea discovery pipeline to go from a broad resear
 
 # Workflow 1: Idea Discovery Pipeline
 
+> **When .aris/discovery.json exists:** Read DISCOVERY.md, freeze/reuse RUN and forward it to every child. Enforce its search, generation, independent ranking, novelty and review routes. Keep idea-stage/IDEA_TRACKER.jsonl as durable evidence alongside the report, including candidates that did not advance.
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
-> resolve invocation → `.aris/reviewer.json` → Codex default (fresh native reviewer)
+> resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
 > slot's tier, fresh contexts, source/image inputs and deterministic gates.
 > Codex examples/pins below apply only to `backend=codex`; other routes use their
@@ -31,13 +33,13 @@ Each phase builds on the previous one's output. The final deliverables are a val
 
 ## Constants
 
-- **PILOT_MAX_HOURS = 16** — Maximum estimated wall-clock runtime for one pilot; if longer, redesign only if the diagnostic remains informative or flag "needs manual pilot".
-- **PILOT_TIMEOUT_HOURS = 24** — Pilot-level fallback timeout, not guaranteed Slurm runtime; stop a pilot that actually exceeds it and collect partial results.
+- **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot; if longer, redesign only if the diagnostic remains informative or flag "needs manual pilot".
+- **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not guaranteed Slurm runtime; stop a pilot that actually exceeds it and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Use one or two GPUs as the target model and pilot question require; do not default to one solely to conserve resources.
-- **MAX_PILOT_IDEAS = 3** — Pilot at most 3 top ideas, scheduling them within the project's concurrent GPU limit. Additional ideas are validated on paper only.
-- **MAX_TOTAL_GPU_HOURS = 196** — Total GPU budget across all pilots, measured as allocated GPUs multiplied by actual running hours. If exceeded, skip remaining pilots and note in report.
+- **MAX_PILOT_IDEAS = 10** — Select distinct ideas by pipeline effort (lite 2-4, balanced 3-5, max 5-6, beast 8-10). These are planning ranges. Do not fill slots mechanically. Stagger within project limits and count retries and resumed runs against the same GPU-hour budget.
+- **MAX_TOTAL_GPU_HOURS = 480** — Total GPU budget across all pilots, measured as allocated GPUs multiplied by actual running hours. If exceeded, skip remaining pilots and note in report.
 - **AUTO_PROCEED = true** — When `true`, checkpoints are informational: report the selected option and continue in the same turn. Set to `false` to ask for explicit user confirmation and end the turn at each selection checkpoint.
-- **REVIEWER_MODEL = `gpt-6-astra`** — Model used via a secondary Codex agent. For `backend=codex`, use an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`). Passed to sub-skills.
+- **REVIEWER_MODEL = `gpt-6-astra`** — Model used via a secondary Codex agent. For `backend=codex`, use an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`). Do not override a configured discovery or generation profile in child skills.
 - **ARXIV_DOWNLOAD = false** — When `true`, `/research-lit` downloads the top relevant arXiv PDFs during Phase 1. When `false` (default), only fetches metadata. Passed through to `/research-lit`.
 - **COMPACT = false** — When `true`, generate compact summary files for short-context sessions and downstream skills. Writes `idea-stage/IDEA_CANDIDATES.md`.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
@@ -264,7 +266,7 @@ Invoke `/idea-creator` with the landscape context and `idea-stage/REF_PAPER_SUMM
 - Brainstorm 8-12 concrete ideas via GPT-6-Astra xhigh
 - Filter by feasibility, compute cost, quick novelty search
 - Deep validate top ideas (full novelty check + devil's advocate)
-- Run parallel pilot experiments on available GPUs (top 2-3 ideas)
+- Run parallel pilot experiments on available GPUs for the selected effort range
 - Rank by empirical signal
 - Output `idea-stage/IDEA_REPORT.md`
 
