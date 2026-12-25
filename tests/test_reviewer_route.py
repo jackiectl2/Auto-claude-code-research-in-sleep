@@ -17,6 +17,15 @@ def configure(project, **config):
 
 
 @pytest.mark.parametrize("tree", ["skills", "skills/skills-codex"])
+def test_project_review_instructions_delegate_to_project_launcher(tree):
+    guide = Path(__file__).resolve().parents[1] / tree / "shared-references/reviewer-backends.md"
+    direct = guide.read_text().split("### Direct Codex CLI", 1)[1].split("If the project has no wrapper", 1)[0]
+    assert "CODEX-PARALLEL-REVIEW.md" in direct
+    assert "python3 tools/codex_parallel_review.py" not in direct
+    assert "--profile discovery" in direct
+
+
+@pytest.mark.parametrize("tree", ["skills", "skills/skills-codex"])
 def test_idea_discovery_delegates_codex_phase_profiles(tree):
     skills = Path(__file__).resolve().parents[1] / tree
     discovery = (skills / "idea-discovery/SKILL.md").read_text()

@@ -93,16 +93,20 @@ No Codex MCP, native reviewer dispatch or HTTP/API fallback is part of this
 route. A login failure, quota limit or unavailable required capability must
 be reported. Never silently switch providers or reduce a pinned effort.
 
-If the project supplies `tools/codex_parallel_review.py`, use its documented
-interface in `CODEX-PARALLEL-REVIEW.md`. Run from the project root. Each
-independent call gets a fresh process and trace directory. For example, a
-discovery review with follow-ups begins with
+If the project supplies `CODEX-PARALLEL-REVIEW.md`, use its exact command
+prefix and prompt directory for **every** Codex slot, including literature,
+both brainstorming calls, ranking, novelty checks and follow-ups. The
+project launcher may call the underlying runner internally. Do not replace
+the launcher with a generic Python command or a direct CLI example.
+Run each command on its own from the project root. Use separate parallel
+tool calls for independent threads. Capture the returned path from stdout
+without shell substitutions, pipelines or appended commands.
 
-```bash
-python3 tools/codex_parallel_review.py --project "$PWD" --skill research-review \
-  --profile discovery --tier deep --persistent --purpose initial-review \
-  --prompt-file .aris/review-prompts/initial.md
-```
+For a discovery review with follow-ups, follow the project's example with
+`--skill research-review --profile discovery --tier deep --persistent`,
+a distinct purpose and a project-approved prompt file. If permission is
+denied, stop that dispatch, preserve existing results and report the block.
+Do not use a different entry point or substitute another generator.
 
 Check the exit status. Save the returned directory, read `response.md` and
 record the `thread_id` from `meta.json`. For a reply, replace `--persistent`
@@ -110,8 +114,9 @@ with `--resume "$THREAD_ID"` and supply the follow-up purpose and prompt file.
 Keep the original project, skill, profile, model, effort and search settings.
 Omit both flags for self-contained one-shot work. A busy project or thread
 returns 75 before dispatch. Coordinate the next free slot. Never send
-simultaneous replies to a single thread. An explicit user override must also
-be passed to the wrapper with `--model` and/or `--effort`.
+simultaneous replies to a single thread. Pass explicit user overrides only
+if the project launcher supports them. Report unsupported overrides instead
+of silently discarding them or changing launchers.
 
 If the project has no wrapper, use the local CLI directly. Set `MODEL` and
 `EFFORT` from the resolved route. Use a fresh private `RUN_DIR` for each turn
