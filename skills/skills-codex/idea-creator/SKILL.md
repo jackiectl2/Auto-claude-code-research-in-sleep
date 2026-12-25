@@ -265,11 +265,11 @@ Save the agent id for follow-up.
 Then spawn the **same bundle once more** with `model: gpt-6.1-sol` (same xhigh
 reasoning, a fresh agent) and take the union — the two models fail differently
 as generators, and the union keeps either model's taste from capping the pool.
-This is another GPT model, not cross-family acceptance; if it equals the chosen
-primary model, skip the duplicate second spawn. Save the IDs of agents actually
-created; Phase 4's `send_input` follow-ups go to the default-model agent. Tag each
-candidate with
-the model that produced it; merge both sets by mechanical dedup only — never
+This generation does not count as cross-family acceptance. Skip the second
+spawn only if the primary agent already uses both the same model and the same
+effort. Save the IDs of agents actually created. Phase 4's `send_input`
+follow-ups go to the primary agent. Tag each candidate with its source agent,
+model and effort. Merge both sets by mechanical dedup only — never
 drop a candidate for being "weak" (that is the Phase-4 verdict). If the second
 spawn errors (model unavailable on this account), print one WARN line and
 continue single-model.

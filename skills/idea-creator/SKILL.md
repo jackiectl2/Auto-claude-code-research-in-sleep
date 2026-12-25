@@ -36,7 +36,7 @@ not pass a selected MCP reviewer model into a native generation call.
 - **MAX_GPUS_PER_PILOT = 2** — Request one or two GPUs according to the target model's memory and measured parallel benefit; do not default to one solely to save time or GPUs.
 - **MAX_PILOT_IDEAS = 3** — Pilot at most 3 ideas; schedule them within the project's GPU concurrency limit. Additional ideas are validated on paper only.
 - **MAX_TOTAL_GPU_HOURS = 196** — Total budget across all pilots; count GPU allocation multiplied by actual running hours.
-- **REVIEWER_MODEL = `gpt-5.6-sol`** — Primary Codex thread, `high`; generation keeps its existing model. Review models come from the selected route. For manual review, require a recognized actual reviewer model different from the actual executor family; never infer the executor family from the Claude Code host.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Primary Codex thread, `high`; generation keeps its existing model. Review models come from the selected route. For manual review, require a recognized actual reviewer model different from the actual executor family; never infer the executor family from the Claude Code host.
 - **REVIEWER_BACKEND = `codex`** — Default: Codex MCP. Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 
@@ -310,25 +310,22 @@ mcp__codex__codex:
     idea-stage/codex_brainstorm_bundle.md> and follow all instructions in it.
 ```
 
-Run the bundle through **two reviewer models** and take the union — the two
-fail differently as generators, and the union keeps either model's taste from
-capping the pool:
+Run the same bundle in **two independent Codex threads** and take the union.
+Both calls generate candidates. Neither counts as cross-family acceptance.
 
-1. Once with the primary reviewer model (`gpt-5.6-sol` + `high`), as above.
-2. Once more with `model: "gpt-6-sol"`, `config: {"model_reasoning_effort": "xhigh"}` — same bundle, a
-   fresh thread. This is another GPT model, not cross-family acceptance; if it
-   equals the chosen primary model, skip the duplicate second generation. Save
-   the IDs of sessions actually created; Phase 4's triage follow-up goes to the
-   default-model thread.
+1. Once with the primary reviewer model (`gpt-6-sol` + `high`), as above.
+2. In a fresh thread with `model: "gpt-6-sol"`, `config: {"model_reasoning_effort": "xhigh"}`.
+   Skip this call only if the primary thread already uses both the same model
+   and the same effort. The default `high` and `xhigh` calls both run.
+   Save each thread ID and send Phase 4's triage follow-up to the primary thread.
 
-Tag each candidate with the model that produced it, then merge both sets the
+Tag each candidate with its source thread, model and effort, then merge both sets the
 same way the lens shards merge: union, cluster near-identical ideas by
 hypothesis, and never drop a candidate for being "weak" — weakness is a
 Phase-4 verdict, not a merge step.
 
 If the second call errors (older codex-cli, or the model is unavailable on
-this account), print one WARN line and continue single-model. The union is an
-upgrade, not a new requirement.
+this account), print one WARN line and continue with the primary thread.
 
 *For `manual` backend:* use `mcp__manual_review__review` with the same bundle
 contents. If the manual-review UI supports attachments, attach
@@ -427,9 +424,9 @@ per-idea novelty search:
 
 1. **Cross-model triage (devil's advocate) — ranks ALL candidates first.**
    Use the selected reviewer backend (see Reviewer Calling Convention). For
-   `codex`, use `mcp__codex__codex-reply` on the **default-model thread**
-   from Phase 2 (the triage bundle carries the full union, so no context is
-   lost from the second model's thread). For `manual`, use
+   `codex`, use `mcp__codex__codex-reply` on the **primary thread**
+   from Phase 2. Include the full union in the triage bundle so the reviewer
+   sees the second thread's candidates too. For `manual`, use
    `mcp__manual_review__review_reply` with the saved threadId. For the
    `codex` backend, write the full annotated candidate set to
    `idea-stage/codex_triage_bundle.md` and send only a path-based follow-up:

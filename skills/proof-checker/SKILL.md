@@ -34,7 +34,7 @@ Systematically verify a mathematical proof via cross-model adversarial review, f
 ## Constants
 
 - MAX_REVIEW_ROUNDS = 3
-- REVIEWER_MODEL = `gpt-5.6-sol` — Project paper reviewer default with `high` effort. Resolve `--profile paper` for each new Codex thread; do not silently substitute another model when a project-selected model is unavailable. Manual backend uses a model the user chooses, **but it must be a non-Claude model ARIS can classify** (OpenAI, Google, DeepSeek, Moonshot/Kimi, Qwen) — the executor is Claude, so routing the proof review into any Claude product makes Claude judge Claude and voids the cross-model invariant (see `shared-references/reviewer-routing.md`).
+- REVIEWER_MODEL = `gpt-6-sol` — Project paper reviewer default with `high` effort. Resolve `--profile paper` for each new Codex thread; do not silently substitute another model when a project-selected model is unavailable. Manual backend uses a model the user chooses, **but it must be a non-Claude model ARIS can classify** (OpenAI, Google, DeepSeek, Moonshot/Kimi, Qwen) — the executor is Claude, so routing the proof review into any Claude product makes Claude judge Claude and voids the cross-model invariant (see `shared-references/reviewer-routing.md`).
 - **REVIEWER_BACKEND = `codex`** — Default: Codex MCP (high). Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
 
 ## Reviewer Calling Convention
@@ -43,7 +43,7 @@ When calling the reviewer, branch on REVIEWER_BACKEND:
 
 **If REVIEWER_BACKEND = `codex`:**
   Use `mcp__codex__codex` for new review threads
-  (`model: gpt-5.6-sol`, `config: {"model_reasoning_effort": "high"}`).
+  (`model: gpt-6-sol`, `config: {"model_reasoning_effort": "high"}`).
   Use `mcp__codex__codex-reply` for follow-up rounds (reuse threadId).
 
 **If REVIEWER_BACKEND = `manual`:**
@@ -286,7 +286,7 @@ and unsuccessful counterexample searches do not discharge a proof obligation.
 
 Submit the **complete proof content** with the checklist below, using the selected backend.
 
-For `codex`, call `mcp__codex__codex` and pin the resolved paper pair (`model: gpt-5.6-sol` + `config: {"model_reasoning_effort": "high"}` by default). For `manual`, call `mcp__manual_review__review` with the identity-bearing config from the Reviewer Calling Convention above — `model`, `sandbox` and `cwd` are Codex-only.
+For `codex`, call `mcp__codex__codex` and pin the resolved paper pair (`model: gpt-6-sol` + `config: {"model_reasoning_effort": "high"}` by default). For `manual`, call `mcp__manual_review__review` with the identity-bearing config from the Reviewer Calling Convention above — `model`, `sandbox` and `cwd` are Codex-only.
 
 Use this exact prompt for both backends:
 
@@ -492,7 +492,7 @@ The blind review prompt:
 ```
 [Codex:]
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   prompt: |
     Blind review of the following proof section. You have NOT seen any prior
@@ -769,7 +769,7 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   },
   "trace_path":       ".aris/traces/proof-checker/<date>_run<NN>/",
   "thread_id":        "<codex mcp thread id>",
-  "reviewer_model":   "<resolved — the model that actually ran (target: gpt-5.6-sol)>",
+  "reviewer_model":   "<resolved — the model that actually ran (target: gpt-6-sol)>",
   "reviewer_reasoning": "<resolved — the effort that actually ran (target: high)>",
   "generated_at":     "<UTC ISO-8601>",
   "details": {

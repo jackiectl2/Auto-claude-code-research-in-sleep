@@ -87,17 +87,17 @@ def test_supported_efforts(tmp_path, backend, effort):
 def test_project_phase_profiles_do_not_change_other_providers(tmp_path):
     configure(
         tmp_path,
-        backend="codex", model="gpt-6-sol", effort="high",
+        backend="codex", model="gpt-6.1-sol", effort="xhigh",
         profiles={
-            "idea_creator": {"model": "gpt-5.6-sol", "effort": "high"},
-            "paper": {"model": "gpt-5.6-sol", "effort": "high"},
+            "idea_creator": {"model": "gpt-6-sol", "effort": "high"},
+            "paper": {"model": "gpt-6-sol", "effort": "high"},
         },
     )
     assert (resolve_route(tmp_path, "claude-code", "deep")["model"],
-            resolve_route(tmp_path, "claude-code", "deep")["effort"]) == ("gpt-6-sol", "high")
+            resolve_route(tmp_path, "claude-code", "deep")["effort"]) == ("gpt-6.1-sol", "xhigh")
     for profile in ("idea_creator", "paper"):
         route = resolve_route(tmp_path, "claude-code", "deep", profile=profile)
-        assert (route["model"], route["effort"]) == ("gpt-5.6-sol", "high")
+        assert (route["model"], route["effort"]) == ("gpt-6-sol", "high")
     override = resolve_route(tmp_path, "claude-code", "deep", profile="paper", model="gpt-6-astra", effort="xhigh")
     assert (override["model"], override["effort"]) == ("gpt-6-astra", "xhigh")
     other = resolve_route(tmp_path, "claude-code", "deep", profile="paper", reviewer="grok")

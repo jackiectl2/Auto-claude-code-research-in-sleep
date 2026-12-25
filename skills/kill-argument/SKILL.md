@@ -63,7 +63,7 @@ This skill is most valuable for **theory papers** with ≥5 theorem-class enviro
 
 ## Constants
 
-- **REVIEWER_MODEL** = `gpt-5.6-sol` + `high` from the paper profile by default. Resolve and pin that pair for attack, defense, adjudication, and beast-mode axis probes. A project-selected model is not silently replaced on ordinary errors; apply the explicit capability policy in `shared-references/reviewer-routing.md`.
+- **REVIEWER_MODEL** = `gpt-6-sol` + `high` from the paper profile by default. Resolve and pin that pair for attack, defense, adjudication, and beast-mode axis probes. A project-selected model is not silently replaced on ordinary errors; apply the explicit capability policy in `shared-references/reviewer-routing.md`.
 - **CONTEXT_POLICY** = `fresh` (REVIEWER_BIAS_GUARD).  Each thread is a fresh `mcp__codex__codex` call.  **Never** use `mcp__codex__codex-reply`.  No prior review summary, fix list, or executor explanation enters either prompt.
 - **ATTACK_LENGTH** = approximately 200 words (do not exceed 250).  Single coherent argument, not a list.
 - **DEFENSE_DECOMPOSITION** = 3-7 atomic rejection points extracted from the attack memo.  Each gets its own classification.
@@ -102,7 +102,7 @@ Invoke `mcp__codex__codex` (NOT `codex-reply`) with the following prompt structu
 
 ```
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   sandbox: read-only
   cwd: <paper directory>
@@ -174,7 +174,7 @@ without diluting the commitment:
    claim-vs-evidence / scope-overclaim) as **separate fresh-codex probes**,
    each asked for the strongest ~120-word thrust *on that axis alone*. These
    are evidence-gathering, not the verdict. Probes use the resolved paper
-   reviewer pair (`gpt-5.6-sol` + `high` by default), as do the final verdict
+   reviewer pair (`gpt-6-sol` + `high` by default), as do the final verdict
    threads. Keep each probe in a fresh context.
    - **These are NOT Claude subagents, and there is deliberately NO `Agent`
      grant.** Each probe is a fresh `mcp__codex__codex` call — the adversary
@@ -204,7 +204,7 @@ Invoke a second `mcp__codex__codex` call (still NOT `codex-reply` — Thread 2 i
 
 ```
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   sandbox: read-only
   cwd: <paper directory>
@@ -288,7 +288,7 @@ Compose the human-readable report `<paper-dir>/KILL_ARGUMENT.md`:
 # Kill Argument Report — <paper title>
 
 **Date**: <YYYY-MM-DD>
-**Reviewer model**: <resolved pair that actually ran — target gpt-5.6-sol high>, fresh threads (no codex-reply)
+**Reviewer model**: <resolved pair that actually ran — target gpt-6-sol high>, fresh threads (no codex-reply)
 **Attack thread**: <threadId 1>
 **Adjudicator thread**: <threadId 2>
 **Verdict**: <PASS / WARN / FAIL / NOT_APPLICABLE / BLOCKED / ERROR> (`reason_code: <...>`)
@@ -334,7 +334,7 @@ ARIS Audit Artifact Schema (`shared-references/assurance-contract.md`):
   },
   "trace_path": ".aris/traces/kill-argument/<date>_run<NN>/",
   "thread_id": "<defense threadId — primary; attack threadId in details>",
-  "reviewer_model": "<resolved — the model that actually ran (target: gpt-5.6-sol)>",
+  "reviewer_model": "<resolved — the model that actually ran (target: gpt-6-sol)>",
   "reviewer_reasoning": "<resolved — the effort that actually ran (target: high)>",
   "generated_at": "<UTC ISO-8601>",
   "details": {

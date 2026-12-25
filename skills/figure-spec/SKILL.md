@@ -185,7 +185,7 @@ For paper architecture figures, invoke cross-model review:
 
 ```
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6-sol
   config: {"model_reasoning_effort": "high"}
   prompt: |
     Review this SVG figure for a technical paper (architecture / workflow diagram).

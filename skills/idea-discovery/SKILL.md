@@ -267,7 +267,7 @@ Invoke `/idea-creator` with the landscape context (and `idea-stage/REF_PAPER_SUM
 
 **What this does:**
 - If `idea-stage/REF_PAPER_SUMMARY.md` exists, include it as context — ideas should build on, improve, or extend the reference paper
-- Brainstorm 8-12 concrete ideas via the Idea Creator's primary `gpt-5.6-sol` + `high` and second `gpt-6-sol` + `xhigh` threads
+- Brainstorm 8-12 concrete ideas via the Idea Creator's primary `gpt-6-sol` + `high` and second `gpt-6-sol` + `xhigh` threads
 - Filter by feasibility, compute cost, quick novelty search
 - Deep validate top ideas (full novelty check + devil's advocate)
 - Run parallel pilot experiments on available GPUs (top 2-3 ideas)
