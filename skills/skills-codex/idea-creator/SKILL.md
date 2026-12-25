@@ -7,6 +7,7 @@ description: "Generate and rank research ideas given a broad direction. Use when
 
 > **When .aris/discovery.json exists:** Read DISCOVERY.md and resolve the effective RUN before Phase 0. Project routing supersedes the provider examples below. Use the selected Wiki analysis and landscape workers independently. Preserve ARIS evidence, fan-out, coverage, feasibility and verdict checks.
 
+> **Project Codex profiles:** For configured phase profiles, pass `--profile brainstorm_primary` and `--profile brainstorm_secondary` to the resolver and runner for the two respective generation calls. Use a fresh session with `--profile triage` if Codex ranks the candidates. Use the standalone generation pairs below only when the project has no phase profiles.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -218,9 +219,10 @@ Map the research area to understand what exists and where the gaps are.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
-With Codex use two fresh, independent `codex exec` calls on this same bundle:
-`gpt-6-sol` xhigh (brainstorm_primary) and `gpt-6.3-astra` high
-(brainstorm_secondary). Do not pass candidate outputs to the other call.
+With Codex use two fresh, independent `codex exec` calls on this same bundle.
+Use `brainstorm_primary` (standalone default `gpt-6-sol` with `xhigh`) and
+`brainstorm_secondary` (standalone default `gpt-6.3-astra` with `high`).
+Do not pass candidate outputs to the other call.
 Respect other selected providers and their generation contracts.
 
 ```text

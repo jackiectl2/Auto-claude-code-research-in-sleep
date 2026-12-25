@@ -8,6 +8,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Skil
 # Workflow 1: Idea Discovery Pipeline
 
 > **When .aris/discovery.json exists:** Read DISCOVERY.md, freeze/reuse RUN and forward it to every child. Enforce its search, generation, independent ranking, novelty and review routes. Keep idea-stage/IDEA_TRACKER.jsonl as durable evidence alongside the report, including candidates that did not advance.
+> For Codex, pass each project phase profile below to both the resolver and runner. Do not pass the general reviewer default as a model override. Without project phase profiles, follow the child skills’ standalone routes.
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
@@ -269,7 +270,8 @@ Invoke `/idea-creator` with the landscape context (and `idea-stage/REF_PAPER_SUM
 
 **What this does:**
 - If `idea-stage/REF_PAPER_SUMMARY.md` exists, include it as context — ideas should build on, improve, or extend the reference paper
-- Brainstorm 8-12 concrete ideas via the Idea Creator's primary `gpt-6-sol` + `high` and second `gpt-6-sol` + `xhigh` threads
+- Let `/idea-creator` use the selected pipeline effort for candidate volume. For project Codex generation, run `--profile brainstorm_primary` and `--profile brainstorm_secondary` independently in parallel on the same input.
+- If Codex ranks the candidates, start a fresh blind session with `--profile triage`.
 - Filter by feasibility, compute cost, quick novelty search
 - Deep validate top ideas (full novelty check + devil's advocate)
 - Run parallel pilot experiments on available GPUs for the selected effort range
@@ -317,7 +319,7 @@ For each top idea (positive pilot signal), run a thorough novelty check:
 
 **What this does:**
 - Multi-source literature search (arXiv, Scholar, Semantic Scholar)
-- Cross-verify with the selected `gpt-6-sol` + `high` research reviewer
+- Cross-verify with the selected novelty reviewer (project Codex calls use `--profile discovery`).
 - Check for concurrent work (last 3-6 months)
 - Identify closest existing work and differentiation points
 
@@ -334,7 +336,7 @@ For the surviving top idea(s), get a sharp outside read — strongest case, name
 In composed mode `/research-review` folds its conclusions into `idea-stage/IDEA_REPORT.md` and cites the `.aris/traces/…` path instead of writing a standalone review `.md` in the project root.
 
 **What this does:**
-- The selected `gpt-6-sol` + `high` reviewer acts as a senior reviewer (NeurIPS/ICML level)
+- The selected reviewer acts as a senior reviewer (NeurIPS/ICML level). Project Codex calls use `--profile discovery`.
 - Scores the idea, identifies weaknesses, suggests minimum viable improvements
 - Provides concrete feedback on experimental design
 
@@ -350,7 +352,7 @@ After review, refine the top idea into a concrete proposal and plan experiments:
 
 **What this does:**
 - Freeze a **Problem Anchor** to prevent scope drift
-- Refine the method via GPT-6-Astra review — reviewer risks choose the next tests, they do not add components; the score is advisory, and preserving the core hypothesis outranks pleasing the reviewer
+- Refine the method with the selected reviewer (project Codex calls use `--profile discovery`). Reviewer risks guide the next tests without adding components. The score is advisory. Preserve the core hypothesis.
 - Generate a claim-driven experiment roadmap with ablations, budgets, and run order
 - Output: `refine-logs/FINAL_PROPOSAL.md`, `refine-logs/EXPERIMENT_PLAN.md`, `refine-logs/EXPERIMENT_TRACKER.md`
 

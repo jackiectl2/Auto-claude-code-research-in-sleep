@@ -9,7 +9,7 @@ allowed-tools: Bash(*), Read, Write, Grep, Glob, WebSearch, WebFetch, Agent(aris
 
 > **When .aris/discovery.json exists:** Read DISCOVERY.md and resolve the effective RUN before Phase 0. Project routing supersedes the provider examples below. Use the selected Wiki analysis and landscape workers independently. Preserve ARIS evidence, fan-out, coverage, feasibility and verdict checks.
 
-> **Idea Creator reviewer profile:** resolve the primary Codex thread with `--profile idea_creator`; use a fresh context for triage. The separate second candidate-generation thread uses the explicit model and effort below.
+> **Project Codex profiles:** For configured phase profiles, pass `--profile brainstorm_primary` and `--profile brainstorm_secondary` to the resolver and runner for the two respective generation calls. Use a fresh session with `--profile triage` if Codex ranks the candidates. Use the standalone generation pairs below only when the project has no phase profiles.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -304,7 +304,9 @@ Use the selected reviewer backend (see Reviewer Calling Convention) for divergen
 
 For the `codex` backend, **do not inline the full landscape + gaps prompt**
 once it stops being tiny. Write the full brainstorming request to
-`idea-stage/codex_brainstorm_bundle.md`, then keep the CLI prompt short:
+`idea-stage/codex_brainstorm_bundle.md`, then keep the CLI prompt short.
+The example shows only the standalone primary call. With project profiles,
+use each thread's resolved model and effort with the same prompt.
 
 ```
 codex exec:
@@ -318,8 +320,8 @@ codex exec:
 Run the same bundle in **two independent Codex threads** and take the union.
 Both calls generate candidates. Neither counts as cross-family acceptance.
 
-1. Use `gpt-6-sol` with `xhigh` (project profile `brainstorm_primary`).
-2. Independently use `gpt-6.3-astra` with `high` (`brainstorm_secondary`).
+1. Use `brainstorm_primary` (standalone default `gpt-6-sol` with `xhigh`).
+2. Independently use `brainstorm_secondary` (standalone default `gpt-6.3-astra` with `high`).
    Keep both thread IDs for tracing only. Do not share candidate outputs.
 
 Tag each candidate with its source thread, model and effort, then merge both sets the

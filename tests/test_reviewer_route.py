@@ -16,6 +16,24 @@ def configure(project, **config):
     (directory / "reviewer.json").write_text(json.dumps(config))
 
 
+@pytest.mark.parametrize("tree", ["skills", "skills/skills-codex"])
+def test_idea_discovery_delegates_codex_phase_profiles(tree):
+    skills = Path(__file__).resolve().parents[1] / tree
+    discovery = (skills / "idea-discovery/SKILL.md").read_text()
+    creator = (skills / "idea-creator/SKILL.md").read_text()
+    generation = discovery.split("### Phase 2:", 1)[1].split("### Phase 3:", 1)[0]
+    for profile in ("brainstorm_primary", "brainstorm_secondary", "triage"):
+        for instructions in (generation, creator):
+            assert f"--profile {profile}`" in instructions
+    assert "--profile idea_creator" not in creator
+    # Parent summaries must not turn a standalone default into an explicit override.
+    for phase in ("2", "3", "4", "4.5"):
+        body = discovery.split(f"### Phase {phase}:", 1)[1].split("### Phase ", 1)[0]
+        if phase != "2":
+            assert "--profile discovery" in body
+        assert "gpt-" not in body.split("**What this does:**", 1)[1].split("\n\n", 1)[0].lower()
+
+
 @pytest.mark.parametrize("host", ["codex", "claude-code", "copilot"])
 @pytest.mark.parametrize("tier,effort", [("deep", "ultra"), ("regular", "xhigh")])
 def test_host_defaults(tmp_path, host, tier, effort):
