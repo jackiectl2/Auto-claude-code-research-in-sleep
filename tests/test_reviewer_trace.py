@@ -220,7 +220,7 @@ def test_call_assurance_does_not_reuse_initial_run_identity_or_acceptance(tmp_pa
 
 
 @pytest.mark.parametrize("model", [
-    "gpt-6-astra", "claude-opus-5-5-high", "gemini-4-argon-high", "deepseek-flash",
+    "gpt-6-astra", "claude-opus-5-5-high", "gemini-4-neon-high", "deepseek-flash",
     "kimi-k2.5", "qwen3.6-plus", "glm-5.2", "MiniMax-M2.7", "mimo-v2.5-pro",
     "doubao-pro-4k", "grok-4.7-build", "llama-4", "mistral-large",
     "ollama/deepseek-r1", "claude-gpt-4", "mystery-model",

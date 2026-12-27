@@ -1,8 +1,8 @@
 # Antigravity CLI → MCP
 
-使用已有 `agy` 登录，把 Gemini 3.8 Flash 接为独立 MCP。沿用同仓库 `codex-exec` / `grok-exec` 的 NDJSON、进度、取消和会话保存设计，Python 3.9+，无需第三方库。
+使用已有 `agy` 登录，把 Gemini Neon 接为独立 MCP。沿用同仓库 `codex-exec` / `grok-exec` 的 NDJSON、进度、取消和会话保存设计，Python 3.9+，无需第三方库。
 
-默认模型 `gemini-3.8-flash-high`，effort `high`。提供 `antigravity` 和 `antigravity-reply`，作为独立工具使用，不修改 ARIS skills 的 reviewer 路由。
+默认模型 `gemini-4-neon-high`，effort `high`。提供 `antigravity` 和 `antigravity-reply`，作为独立工具使用，不修改 ARIS skills 的 reviewer 路由。
 
 现有 [`gemini-review`](../gemini-review/README.md) 已有 API、Gemini CLI 和 `agy` 后端，提供 `review*` 工具供正式评审流程使用。本桥接提供显式 model/effort 与 CLI 原生 conversation 续接；工具名和会话契约不同。`— reviewer: agy` 和 Codex 的 Gemini overlay 仍走现有 `gemini-review`，不会因安装本桥接而切换。
 
@@ -31,7 +31,7 @@ claude mcp add antigravity -s user -- python3 /absolute/path/to/aris/mcp-servers
 首轮：
 
 ```json
-{"prompt":"请读取指定文件，回答这个问题。","cwd":"/absolute/path/to/project","model":"gemini-3.8-flash-high","effort":"high"}
+{"prompt":"请读取指定文件，回答这个问题。","cwd":"/absolute/path/to/project","model":"gemini-4-neon-high","effort":"high"}
 ```
 
 续接 `antigravity-reply`：
@@ -55,7 +55,7 @@ claude mcp add antigravity -s user -- python3 /absolute/path/to/aris/mcp-servers
 | 环境变量 | 默认值 |
 |---|---|
 | `AGY_BIN` | `agy` |
-| `AGY_EXEC_MODEL` | `gemini-3.8-flash-high` |
+| `AGY_EXEC_MODEL` | `gemini-4-neon-high` |
 | `AGY_EXEC_EFFORT` | `high` |
 | `AGY_EXEC_TIMEOUT_SEC` | `3600` |
 | `AGY_EXEC_PROGRESS_INTERVAL_SEC` | `15` |
@@ -66,7 +66,7 @@ claude mcp add antigravity -s user -- python3 /absolute/path/to/aris/mcp-servers
 
 ## 验证
 
-2026-10-05，macOS、Antigravity CLI 1.2.17：直接 headless 首轮与续接成功；真实 MCP 用 `view_file` 读取测试文件，重启桥接后用同一会话正确复述随机字符串，两轮约40秒，CLI 两轮均选择 `Gemini 3.8 Flash (High)`。该验证覆盖调用与续接，不代表复杂审阅质量或并发额度测试。
+2026-10-05，macOS、Antigravity CLI 1.2.17：直接 headless 首轮与续接成功；真实 MCP 用 `view_file` 读取测试文件，重启桥接后用同一会话正确复述随机字符串，两轮约40秒，CLI 两轮均选择 `Gemini Neon (High)`。该验证覆盖调用与续接，不代表复杂审阅质量或并发额度测试。
 
 离线协议测试：
 

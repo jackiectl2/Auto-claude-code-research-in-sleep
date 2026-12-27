@@ -43,6 +43,9 @@ This is the base default for `skills/skills-codex/`. No ARIS `— effort:` level
 
 ## Selectable external reviewers
 
+An explicit Gemini Journal Reviewer assignment uses `--profile journal`
+(`gemini-4-neon-xhigh` / `xhigh`). Ordinary reviews use the defaults below.
+
 The complete Codex pack supports `— reviewer: antigravity` (alias `gemini`),
 `grok`, and `claude-code` (aliases `claude` and `claude-review`), selected once
 per review session by invocation → project configuration → host default.
@@ -53,7 +56,7 @@ cwd/tools and any explicit model override. They do not use native Codex ids.
 
 These are formal reviewer routes at existing review steps. They preserve the
 review task, primary evidence, fresh-context requirements and verdict schema.
-Antigravity defaults to `gemini-4-argon-high` / `high`, Grok to `grok-4.7` /
+Antigravity defaults to `gemini-4-neon-high` / `high`, Grok to `grok-4.7` /
 `xhigh`, and Claude Code uses the CLI's configured provider without an effort
 argument. Antigravity can return Claude; Claude Code can return DeepSeek.
 Derive families from actual returned model identities, not route names.

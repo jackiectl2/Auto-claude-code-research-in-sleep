@@ -28,7 +28,8 @@ if backend == 'antigravity':
     assert value('--mode') == 'accept-edits' and '--sandbox' in args
     prompt=json.loads(sys.stdin.read())['message']['content']
     session=value('--conversation') if '--conversation' in args else str(uuid.uuid4())
-    pathlib.Path(value('--log-file')).write_text('Propagating selected model override to backend: label="Gemini Fake (High)"')
+    variant='XHigh' if value('--model')=='gemini-4-neon-xhigh' else 'High'
+    pathlib.Path(value('--log-file')).write_text('Propagating selected model override to backend: label="Gemini Fake ('+variant+')"')
 elif backend == 'grok':
     assert value('--sandbox') == 'workspace'
     assert value('--tools') == 'read_file,grep,list_dir,write,search_replace'
@@ -221,6 +222,21 @@ class ModelWorkerTests(unittest.TestCase):
                 self.assertEqual(
                     (self.work / "answer.txt").read_text(), "source first revised"
                 )
+
+    def test_neon_writer_default_survives_substantive_revision(self):
+        bridge = self.bridge()
+        first = bridge.call(
+            "worker", self.args("antigravity", model="gemini-4-neon-xhigh")
+        )["result"]
+        self.assertFalse(first.get("isError"), first)
+        tid = first["structuredContent"]["threadId"]
+        second = bridge.call("worker_reply", {"threadId": tid, "prompt": "REVISE"})["result"]
+        self.assertFalse(second.get("isError"), second)
+        for event in (first, second):
+            data = event["structuredContent"]
+            self.assertEqual(data["requestedModel"], "gemini-4-neon-xhigh")
+            self.assertEqual(data["requestedEffort"], "xhigh")
+            self.assertEqual(data["effort"], "xhigh")
 
     def test_invalid_arguments_do_not_launch_cli(self):
         bridge = self.bridge()

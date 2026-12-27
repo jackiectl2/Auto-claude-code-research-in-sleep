@@ -12,8 +12,15 @@ Use `— reviewer: <backend>` with optional `reviewer model:` and `reviewer effo
 directives. The project file is `.aris/reviewer.json`, for example:
 
 ```json
-{"backend": "antigravity", "model": "gemini-4-argon-high", "effort": "high"}
+{"backend": "antigravity"}
 ```
+
+Use `gemini-4-neon-high` / `high` for ordinary Gemini reviews, including paper
+reviews and the deep tier. When explicitly assigned the **Journal Reviewer**
+role, pass `--profile journal` to `reviewer_route.py` for
+`gemini-4-neon-xhigh` / `xhigh` and preserve that role on handoff. A journal
+venue alone does not change unrelated review slots. Explicit model and effort
+settings still take precedence. Keep writer settings separate.
 
 For Codex the project model and effort normally come from the top level of
 `.aris/reviewer.json`. Profiles `paper` and `idea_creator` inherit that pair and
@@ -31,7 +38,7 @@ Supported routes:
 | Backend | Transport and default pair |
 |---|---|
 | `codex` | Direct `codex exec` on every host using ChatGPT login. `gpt-6-astra`, deep tier `ultra`, regular tier `xhigh`. |
-| `antigravity` / `gemini` | Antigravity MCP; `gemini-4-argon-high` / `high`. To use its Claude option, explicitly select e.g. `claude-opus-5-5-high` / `high`. |
+| `antigravity` / `gemini` | Antigravity MCP; `gemini-4-neon-high` / `high`. To use its Claude option, explicitly select e.g. `claude-opus-5-5-high` / `high`. |
 | `grok` | Grok MCP; `grok-4.7` / `xhigh`. |
 | `claude-code` / `claude` / `claude-review` | Local Claude Code through `claude-review` MCP. No model override by default; it uses the CLI's configured provider, which can be DeepSeek. |
 
@@ -47,7 +54,7 @@ the user supplied. For example, an explicit Gemini review in the Codex host:
 
 ```bash
 python3 "$REVIEWER_ROUTE" --project "$PWD" --host codex --tier deep \
-  --reviewer antigravity --model gemini-4-argon-high --effort high
+  --reviewer antigravity --model gemini-4-neon-high --effort high
 ```
 
 Without an override, Claude Code and Codex both use direct CLI review. In the main pack's Copilot auto-review loop, apply the existing host

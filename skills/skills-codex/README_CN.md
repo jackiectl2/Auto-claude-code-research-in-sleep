@@ -53,7 +53,7 @@ bash ~/aris_repo/tools/install_aris_codex.sh ~/your-project --uninstall
 项目默认值由用户创建 `.aris/reviewer.json`：
 
 ```json
-{"backend": "antigravity", "model": "gemini-4-argon-high", "effort": "high"}
+{"backend": "antigravity"}
 ```
 
 按链接中的契约单独注册相应 MCP。`claude-code` 使用 CLI 已配置的 provider，

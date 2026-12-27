@@ -299,6 +299,9 @@ Oracle MCP is maintained at [`steipete/oracle`](https://github.com/steipete/orac
 
 ## Selectable Antigravity, Grok and Claude Code reviewers
 
+An explicit Gemini Journal Reviewer assignment uses `--profile journal`
+(`gemini-4-neon-xhigh` / `xhigh`). Ordinary reviews use the defaults below.
+
 Select `— reviewer: antigravity` (alias `gemini`), `grok`, or `claude-code`
 (aliases `claude` and `claude-review`) at an existing review step, or configure
 its project default. These are formal reviewer routes in the complete skill
@@ -317,7 +320,7 @@ silently changing providers. Existing legacy fallbacks below retain their own
 contracts.
 
 `antigravity` is the separate Antigravity MCP, with default
-`gemini-4-argon-high` / `high`; `grok` defaults to `grok-4.7` / `xhigh`.
+`gemini-4-neon-high` / `high`; `grok` defaults to `grok-4.7` / `xhigh`.
 `claude-code` uses its configured CLI provider unless a model is explicitly
 selected, and its bridge has no effort argument. The older `agy` route below
 continues to mean **gemini-review MCP**, not the separate Antigravity MCP.

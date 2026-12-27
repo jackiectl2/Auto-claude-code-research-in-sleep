@@ -35,7 +35,7 @@ THREADS_DIR = STATE_DIR / "threads"
 PROGRESS_INTERVAL_SEC = float(os.environ.get("AGY_EXEC_PROGRESS_INTERVAL_SEC", "15"))
 DEBUG_LOG = os.environ.get("AGY_EXEC_DEBUG_LOG", "")
 
-DEFAULT_MODEL = os.environ.get("AGY_EXEC_MODEL", "gemini-3.8-flash-high")
+DEFAULT_MODEL = os.environ.get("AGY_EXEC_MODEL", "gemini-4-neon-high")
 DEFAULT_EFFORT = os.environ.get("AGY_EXEC_EFFORT", "high")
 TIMEOUT_SEC = float(os.environ.get("AGY_EXEC_TIMEOUT_SEC", "3600"))
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
@@ -450,7 +450,7 @@ def tool_result(request_id: Any, outcome: CallOutcome) -> dict[str, Any]:
 TOOLS = [
     {
         "name": "antigravity",
-        "description": "Start an Antigravity CLI file review using Gemini 3.8 Flash/high by default. Returns threadId for antigravity-reply. Uses the existing CLI login.",
+        "description": "Start an Antigravity CLI file review using Gemini Neon/high by default. Returns threadId for antigravity-reply. Uses the existing CLI login.",
         "inputSchema": {
             "type": "object",
             "additionalProperties": False,

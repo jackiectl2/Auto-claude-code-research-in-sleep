@@ -112,7 +112,12 @@ def normalize_options(args: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("backend must be antigravity, grok or claude-code")
     if not isinstance(model, str) or not model.strip():
         raise ValueError("model must be a nonempty string")
-    effort = args.get("effort", DEFAULT_EFFORT[backend])
+    # The paper writer selects its model explicitly. Keep other CLI backends
+    # and pre-existing worker sessions on their established settings.
+    default_effort = DEFAULT_EFFORT[backend]
+    if backend == "antigravity" and model == "gemini-4-neon-xhigh":
+        default_effort = "xhigh"
+    effort = args.get("effort", default_effort)
     if not isinstance(effort, str) or effort not in EFFORTS[backend]:
         raise ValueError("unsupported effort for " + backend)
     timeout = args.get("timeout_sec", 3600)

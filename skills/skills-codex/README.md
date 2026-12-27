@@ -106,7 +106,7 @@ For one invocation, add `— reviewer: antigravity` (or `grok`, `claude-code`,
 `codex`). For a project default, create `.aris/reviewer.json` yourself:
 
 ```json
-{"backend": "antigravity", "model": "gemini-4-argon-high", "effort": "high"}
+{"backend": "antigravity"}
 ```
 
 Register the selected backend's MCP separately as described in the linked

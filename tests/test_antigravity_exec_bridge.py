@@ -24,7 +24,7 @@ with open(os.environ['FAKE_AGY_LOG'],'a') as f:
 def emit(o):print(json.dumps(o),flush=True)
 effort='Low' if prompt=='WRONG_EFFORT' else arg('--effort').title()
 if prompt!='NO_METADATA':
- Path(arg('--log-file')).write_text('Propagating selected model override to backend: label="Gemini 3.8 Flash ('+effort+')"\n')
+ Path(arg('--log-file')).write_text('Propagating selected model override to backend: label="Gemini Neon ('+effort+')"\n')
 model='wrong-model' if prompt=='WRONG_MODEL' else arg('--model')
 emit({'event':'init','conversation_id':tid,'init':{'model':model,'agent':arg('--agent')}})
 if prompt=='SLOW':
@@ -154,8 +154,8 @@ class BridgeTests(unittest.TestCase):
         self.assertIn("echo:hello", r["content"][0]["text"])
         s = r["structuredContent"]
         self.assertEqual(s["effort"], "high")
-        self.assertEqual(s["model"], "gemini-3.8-flash-high")
-        self.assertEqual(s["requestedModel"], "gemini-3.8-flash-high")
+        self.assertEqual(s["model"], "gemini-4-neon-high")
+        self.assertEqual(s["requestedModel"], "gemini-4-neon-high")
         self.assertEqual(s["content"], "echo:hello")
 
     def test_resume_keeps_settings_after_server_restart(self):
@@ -166,7 +166,7 @@ class BridgeTests(unittest.TestCase):
             "antigravity",
             {
                 "prompt": "first",
-                "model": "gemini-3.8-flash-high",
+                "model": "gemini-4-neon-high",
                 "effort": "high",
                 "cwd": str(work),
             },

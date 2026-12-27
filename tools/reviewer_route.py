@@ -15,7 +15,7 @@ LEGACY_BACKENDS = {"oracle-pro", "agy", "manual", "copilot", "copilot-native"}
 HOSTS = {"codex", "claude-code", "copilot"}
 CODEX_PHASES = {"literature", "brainstorm_primary", "brainstorm_secondary", "triage",
                 "discovery", "forensics", "final"}
-PROFILES = {"research", "idea_creator", "paper"} | CODEX_PHASES
+PROFILES = {"research", "idea_creator", "paper", "journal"} | CODEX_PHASES
 TOOLS = {
     "antigravity": ("mcp__antigravity__antigravity", "mcp__antigravity__antigravity-reply"),
     "grok": ("mcp__grok__grok", "mcp__grok__grok-reply"),
@@ -54,7 +54,7 @@ def _config(project: str | Path) -> dict:
         if not isinstance(profiles, dict) or not profiles:
             raise ValueError("reviewer config profiles must be a nonempty object")
         for name, values in profiles.items():
-            if name not in {"idea_creator", "paper"} or not isinstance(values, dict) or not values:
+            if name not in {"idea_creator", "paper", "journal"} or not isinstance(values, dict) or not values:
                 raise ValueError(f"invalid reviewer profile: {name!r}")
             if values.keys() - {"model", "effort"}:
                 raise ValueError(f"unknown fields in reviewer profile: {name!r}")
@@ -146,8 +146,10 @@ def resolve_route(
         transport = "exec"
         fresh_tool, continuation_tool = "codex exec", "codex exec resume"
     elif backend == "antigravity":
-        selected_model = selected_model or "gemini-4-argon-high"
-        selected_effort = selected_effort or "high"
+        # Journal Reviewer is an explicit role, independent of review depth.
+        journal = profile == "journal"
+        selected_model = selected_model or ("gemini-4-neon-xhigh" if journal else "gemini-4-neon-high")
+        selected_effort = selected_effort or ("xhigh" if selected_model == "gemini-4-neon-xhigh" else "high")
         if selected_effort not in {"low", "medium", "high", "xhigh", "max"}:
             raise ValueError("Antigravity reviewer effort must be low, medium, high, xhigh, or max")
     elif backend == "grok":

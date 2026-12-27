@@ -203,7 +203,7 @@ def test_cli_json_and_clear_config_error(tmp_path):
     assert "Traceback" not in result.stderr
 
 
-@pytest.mark.parametrize("backend,model,effort", [("antigravity", "gemini-4-argon-high", "high"), ("grok", "grok-4.7", "xhigh"), ("claude-code", None, None)])
+@pytest.mark.parametrize("backend,model,effort", [("antigravity", "gemini-4-neon-high", "high"), ("grok", "grok-4.7", "xhigh"), ("claude-code", None, None)])
 def test_bridge_defaults(tmp_path, backend, model, effort):
     route = resolve_route(tmp_path, "codex", reviewer=backend)
     assert (route["model"], route["effort"], route["transport"]) == (model, effort, "mcp")
@@ -214,3 +214,23 @@ def test_bridge_defaults(tmp_path, backend, model, effort):
 def test_bridge_rejects_unsupported_effort(tmp_path, backend, effort):
     with pytest.raises(ValueError, match="reviewer effort must"):
         resolve_route(tmp_path, "codex", reviewer=backend, effort=effort)
+
+
+@pytest.mark.parametrize("host", ["claude-code", "codex"])
+def test_only_explicit_journal_reviewer_gets_neon_xhigh(tmp_path, host):
+    configure(tmp_path, backend="antigravity")
+    for profile in (None, "research", "idea_creator", "paper", "discovery", "final"):
+        route = resolve_route(tmp_path, host, profile=profile)
+        assert (route["model"], route["effort"]) == ("gemini-4-neon-high", "high")
+    route = resolve_route(tmp_path, host, reviewer="gemini", profile="journal")
+    assert (route["model"], route["effort"]) == ("gemini-4-neon-xhigh", "xhigh")
+    other = resolve_route(tmp_path, host, reviewer="grok", profile="journal")
+    assert (other["model"], other["effort"]) == ("grok-4.7", "xhigh")
+
+
+def test_journal_profile_preserves_user_overrides(tmp_path):
+    configure(tmp_path, backend="gemini", profiles={"journal": {"model": "gemini-other", "effort": "medium"}})
+    route = resolve_route(tmp_path, "codex", profile="journal")
+    assert (route["model"], route["effort"]) == ("gemini-other", "medium")
+    route = resolve_route(tmp_path, "codex", profile="journal", model="gemini-explicit", effort="high")
+    assert (route["model"], route["effort"]) == ("gemini-explicit", "high")
