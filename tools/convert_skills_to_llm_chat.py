@@ -36,8 +36,9 @@ REPLACEMENTS_TEXT: list[tuple[str, str]] = [
     # Description text
     ("Always pin `model: gpt-6-astra` + `config: {\"model_reasoning_effort\": \"ultra\"}` (deep-audit tier).",
      "Ask the LLM reviewer for its strictest, deepest review (deep-audit tier)."),
-    ("for new review threads\n  (`model: gpt-6-astra`, `config: {\"model_reasoning_effort\": \"ultra\"}`).",
-     "for new review threads."),
+    # Keep the direct repository review prompt intact in converted copies.
+    (r'codex exec -m "$REVIEWER_MODEL" -c "model_reasoning_effort=\"$REVIEWER_EFFORT\""',
+     "codex exec"),
     ("`model: gpt-6-astra`, `reasoning: ultra`", "the configured `LLM_MODEL`, deepest available reasoning"),
     ("- **ALWAYS use `config: {\"model_reasoning_effort\": \"xhigh\"}`** for all Codex review calls.",
      "- **Always ask the LLM reviewer for strict, high-rigor feedback** in every review round."),
@@ -76,6 +77,10 @@ REPLACEMENTS_TEXT: list[tuple[str, str]] = [
 ]
 
 # Regex patterns for structural changes
+REVIEW_THREAD_PIN_RE = re.compile(
+    r'for new review threads\n  \(`model: gpt-[\w.-]+`, '
+    r'`config: \{"model_reasoning_effort": "[\w-]+"\}`\)\.'
+)
 CONFIG_LINE_RE = re.compile(
     r'^(\s*)(?:- )?`?config`?:\s*\{[^}]*model_reasoning_effort[^}]*\}`?\s*$',
     re.MULTILINE,
@@ -117,6 +122,7 @@ def convert_content(text: str) -> str:
     # 1. Simple text replacements
     for old, new in REPLACEMENTS_TEXT:
         text = text.replace(old, new)
+    text = REVIEW_THREAD_PIN_RE.sub("for new review threads.", text)
 
     # 1b. Deduplicate mcp tool names in allowed-tools / tool references
     text = re.sub(

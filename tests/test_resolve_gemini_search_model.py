@@ -1,15 +1,21 @@
 from __future__ import annotations
 
+from datetime import date
 import json
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import pytest
 
 from tools.resolve_gemini_search_model import ARGON_MODEL, OFF_MODEL, UPSTREAM_MODEL, resolve_model
 
 
-def test_new_project_literature_choices_and_free_tier_gate() -> None:
+@patch("tools.resolve_gemini_search_model.date", wraps=date)
+def test_new_project_literature_choices_and_free_tier_gate(clock) -> None:
+    clock.today.return_value = date(2026, 11, 30)
     with TemporaryDirectory() as temp:
         project = Path(temp)
         config_dir = project / ".aris"
@@ -30,6 +36,17 @@ def test_new_project_literature_choices_and_free_tier_gate() -> None:
         for model in (UPSTREAM_MODEL, ARGON_MODEL):
             config.write_text(json.dumps({"model": model, "paid_authorized": True, "free_tier_verified": False}))
             assert resolve_model(project) == model
+
+
+@pytest.mark.parametrize("model", ["gemini-2.5-flash", "gemini-2.5-pro"])
+def test_retired_literature_models_stop_even_if_authorized(tmp_path, model) -> None:
+    config = tmp_path / ".aris" / "gemini-search.json"
+    config.parent.mkdir()
+    config.write_text(json.dumps({"model": model, "paid_authorized": True, "free_tier_verified": True}))
+    with patch("tools.resolve_gemini_search_model.date", wraps=date) as clock:
+        clock.today.return_value = date(2026, 12, 1)
+        with pytest.raises(ValueError, match="may now redirect"):
+            resolve_model(tmp_path)
 
 
 def test_project_switch_resolves_from_nested_working_directory() -> None:

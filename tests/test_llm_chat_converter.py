@@ -51,6 +51,18 @@ def test_converted_output_has_no_codex_pins():
     assert not problems, "\n".join(problems)
 
 
+def test_converted_cli_review_preserves_prompt_and_drops_only_profile_flags():
+    prompt = """ "$(cat <<'PROMPT'
+Review the results for $REVIEWER_MODEL.
+PROMPT
+)" --skip-git-repo-check 2>&1"""
+    flags = r' -m "$REVIEWER_MODEL" -c "model_reasoning_effort=\"$REVIEWER_EFFORT\""'
+    assert convert_content("codex exec" + flags + prompt) == "codex exec" + prompt
+    for model, effort in [("gpt-6-astra", "ultra"), ("gpt-6-sol", "high")]:
+        pin = f'  (`model: {model}`, `config: {{"model_reasoning_effort": "{effort}"}}`).'
+        assert convert_content("for new review threads\n" + pin) == "for new review threads."
+
+
 if __name__ == "__main__":
     ps = []
     for f in FIXTURES:
