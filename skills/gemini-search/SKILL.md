@@ -7,11 +7,13 @@ allowed-tools: Bash(*), Read, Write
 
 # Gemini Literature Search
 
-Search query: $ARGUMENTS
+Use Gemini through the Antigravity CLI (`agy`) to discover papers across related terminology, methods and benchmarks. Input: $ARGUMENTS.
 
-## Role & Positioning
+## Search scope
 
-This skill uses Gemini as a **broad literature discovery** source:
+1. Read the topic and optional filters: `— max:` (default 15), `— year:` (default 2022 onward), `— venues:`, `— code-only`, and `— model:`. Example: `/gemini-search "attention kernels" — max: 5 — code-only`.
+2. Resolve the project switch and permissions below before any Gemini call. If enabled, use the user's signed-in Antigravity CLI with the resolved model. If setting it up for the first time, install the CLI from [Google Antigravity](https://antigravity.google/), open `agy` to sign in and select a Gemini model. `agy models` lists the available IDs.
+3. Build a search prompt with the topic and filters. Ask Gemini to **use web search**, try relevant aliases, and return up to the requested number of papers. For each, request the exact title, authors, year, venue, primary source URL (arXiv, DOI or publisher), code URL when available, and one sentence on the contribution. Pass the prompt as one quoted argument using the commands in Step 2.
 
 | Skill | Source | Best for |
 |-------|--------|----------|

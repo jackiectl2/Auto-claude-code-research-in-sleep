@@ -1,10 +1,34 @@
 # Maintained upstream integration
 
-Source baseline: upstream `3c2cf025398bf4370ecad0f0ade11c5e1a62de36` (2026-11-30).
-The custom branch imports the selected changes below rather than merging every
-upstream commit. Commit ancestry alone therefore does not describe feature parity.
+## 2026-12-27 full merge
 
-## Included
+The maintained branch now includes the history of [upstream main through
+`d2d7484`](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/commit/d2d74840ad3f5937f4c7b0a16492a1438b5d6a49).
+Use `git merge-base --is-ancestor d2d7484 HEAD` to verify this baseline.
+The branch retains its project-specific policies when the defaults differ.
+
+- Both full skill packs include 88 skills. WebRouter is an explicit request
+  only. Its optional environment, public search and document retrieval stay
+  separate from automatic literature discovery.
+- Citation audit accepts a local source manifest. Its offline checks help
+  reviewers match sources and leave the final claim assessment to the reviewer.
+- The merge also includes the TeX extraction fix, MiniMax-M4 catalog entry,
+  Codex flat-install reference fixes, plugin discovery checks, Windows copy
+  warnings and upstream documentation and examples.
+- Preserve direct Codex CLI review, project-selected Gemini models, writer
+  and reviewer roles, optional Goal Pulse, pilot limits, project seed policy
+  and explicit paper-writing handoff. The post-experiment direction check and
+  Codex fan-out role already incorporated in this branch remain in place.
+- Pinned projects retain their snapshots. Legacy links to a live working tree
+  follow changes in that tree. A merge does not migrate project configurations
+  or activate optional services.
+
+## Earlier selective integrations
+
+The following notes record the selections at the time of each import,
+starting from upstream `3c2cf025398bf4370ecad0f0ade11c5e1a62de36` on 2026-11-30.
+
+### Included in the first import
 
 - Queued-call cancellation for Codex, Grok and Antigravity bridges (#510).
 - Research Wiki exact arXiv identity and page-frontmatter deduplication (#509, #512).
@@ -47,16 +71,9 @@ no model or paid backend is enabled merely by importing the service.
   installing ARIS, or ordinary chat never enables it. The Codex managed `AGENTS.md` block
   carries the opt-in wording.
 
-## Custom behavior preserved
+### Custom behavior preserved during the selective imports
 
 Project-local Gemini literature/Idea Creator switches, explicit reviewer profiles,
 Claude reviewer routing and the expanded target-scale pilot limits remain in force.
 Existing project installations stay pinned to their own commits. Updating this
 branch does not authorize relinking existing projects or changing active jobs.
-
-## Deferred integrations
-
-None of the items deferred on 2026-11-30 remain deferred; see the follow-up above.
-
-Windows installation changes, community images, promotional news and the optional
-outbound-publication review example are outside this selective update.
