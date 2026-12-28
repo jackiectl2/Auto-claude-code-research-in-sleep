@@ -222,7 +222,7 @@ writes this receipt; its evidence sidecar is the acceptance record. The
 historical filename is retained for compatibility:
 
 ```jsonl
-{"run_id":"run_20260713_a1b2c3d4","round":3,"backend":"codex","effort":"high","verdict":"ready","score":7.5,"executor_model":"claude-sonnet-4-5","executor_model_source":"caller-declared","executor_family":"anthropic","reviewer_model":"gpt-6-sol","reviewer_model_source":"requested","reviewer_family":"openai","family_relation":"different","identity_assurance":"caller_declared","independence_verified":"unverified","trace_id":"auto-review-loop/2026-07-13_run03","timestamp":"2026-07-13T14:22:00Z"}
+{"run_id":"run_20260713_a1b2c3d4","round":3,"backend":"codex","effort":"xhigh","verdict":"ready","score":7.5,"executor_model":"claude-sonnet-4-5","executor_model_source":"caller-declared","executor_family":"anthropic","reviewer_model":"gpt-6-sol","reviewer_model_source":"requested","reviewer_family":"openai","family_relation":"different","identity_assurance":"caller_declared","independence_verified":"unverified","trace_id":"auto-review-loop/2026-07-13_run03","timestamp":"2026-07-13T14:22:00Z"}
 ```
 
 **Rules (non-negotiable):**
@@ -413,7 +413,7 @@ Send comprehensive context to the independent reviewer using the selected backen
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
@@ -475,7 +475,7 @@ Same as medium, but **prepend Reviewer Memory** to the prompt. Use the selected 
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     [Round N/MAX_ROUNDS of autonomous review loop]
 
@@ -1045,7 +1045,7 @@ When loop ends (positive assessment or max rounds):
 
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
-- **Codex backend:** resolve the project route for this research loop (`gpt-6-sol` + `high` by default) and pin both returned values on the first call of every thread. Replies inherit the pair; changing it means a new thread. In `nightmare`, set `REVIEWER_MODEL` and `REVIEWER_EFFORT` from that same route before either `codex exec` call, and record the pair actually returned. Follow the capability-fallback chain only for explicit capability errors.
+- **Codex backend:** resolve the project route for this research loop (`gpt-6-sol` + `xhigh` by default) and pin both returned values on the first call of every thread. Replies inherit the pair; changing it means a new thread. In `nightmare`, set `REVIEWER_MODEL` and `REVIEWER_EFFORT` from that same route before either `codex exec` call, and record the pair actually returned. Follow the capability-fallback chain only for explicit capability errors.
 - **Native Copilot is an evidence-gated acceptance backend.** It never pins a
   reviewer model: Copilot selects the complementary rubber-duck model, and the
   helper verifies the actual cross-family pair from host events. A native

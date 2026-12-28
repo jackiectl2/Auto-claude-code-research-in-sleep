@@ -7,6 +7,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, WebSearch, WebFetc
 
 # Workflow 4: Rebuttal
 
+> **Paper reviewer profile:** Resolve Codex stress tests, improvements and audits with `--profile paper` (new projects use `gpt-6-sol` + `xhigh`). Carry the project route into child skills.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -52,10 +53,10 @@ Workflow 4:   rebuttal (post-submission external reviews)
 - **VENUE = `ICML`** — Default venue. Override if needed.
 - **DELIVERABLE_MODE = `venue_verified`** — Determine `text_response`, `revised_manuscript`, or `combined` from the actual venue process.
 - **VENUE_MODE = `venue_verified`** — For text responses, determine one shared document or independent per-reviewer threads from the official interface before drafting.
-- **REVIEWER_MODEL = `gpt-6-astra`** — Used via Codex MCP for internal stress-testing.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Used via Codex CLI for internal stress-testing.
 - **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh stress tester. Use `--reviewer: oracle-pro` only when explicitly requested. If the selected backend is unavailable or times out, record `REVIEW_UNAVAILABLE` and perform the generic self-check fallback under the applicable wait rule; do not silently switch backends or repeatedly queue the same review. See `../shared-references/reviewer-routing.md`.
 - **MAX_INTERNAL_DRAFT_ROUNDS = 2** — draft → lint → revise.
-- **MAX_STRESS_TEST_ROUNDS = 1** — One Codex MCP critique round.
+- **MAX_STRESS_TEST_ROUNDS = 1** — One Codex CLI critique round.
 - **MAX_FOLLOWUP_ROUNDS = 3** — per reviewer thread.
 - **AUTO_EXPERIMENT = false** — Generic fallback. At Phase 0, set this to `true` only when the venue permits new results and the current request or optional project policy authorizes the work and resources. Otherwise present evidence gaps without running jobs.
 - **QUICK_MODE = false** — When `true`, only run Phase 0-3 (parse reviews, atomize concerns, build strategy). Outputs `ISSUE_BOARD.md` + `STRATEGY_PLAN.md` and stops — no drafting, no stress test. Useful for quickly understanding what reviewers want before deciding how to respond.
@@ -232,7 +233,7 @@ Run all lints:
 
 ```
 codex exec:
-  model: gpt-6-astra
+  model: gpt-6-sol
   reasoning_effort: xhigh
   message: |
     Stress-test this response/revision set:
@@ -293,7 +294,7 @@ When new reviewer comments arrive:
 3. Draft **delta reply only** (not full rewrite)
 4. Update `rebuttal/REVISION_PLAN.md` in place — add any new checklist items introduced by the follow-up, tick off items the author has already completed, and keep existing items' status current
 5. Re-run safety lints
-6. Use Codex MCP reply for continuity if useful
+6. For a follow-up, use `codex exec resume` with the same thread and resolved profile
 7. Rules: escalate technically not rhetorically; concede if reviewer is correct; stop arguing if reviewer is immovable and no new evidence exists
 8. Apply any optional project preference for follow-up publication counting and user preview; post only under this paper's follow-up authorization.
 

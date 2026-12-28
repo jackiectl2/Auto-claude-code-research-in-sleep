@@ -105,7 +105,7 @@ Any .md file that is an executor-written summary
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     You are a paper-to-evidence auditor. You have ZERO prior context about
     this research. You will receive only paper source files and raw result
@@ -185,7 +185,7 @@ Parse the reviewer's response and write `PAPER_CLAIM_AUDIT.md`:
 # Paper Claim Audit Report
 
 **Date**: [today]
-**Auditor**: GPT-6-Sol high (fresh zero-context thread)
+**Auditor**: GPT-6-Sol xhigh (fresh zero-context thread)
 **Paper**: [paper title from tex]
 
 ## Overall Verdict: [PASS | WARN | FAIL]
@@ -307,7 +307,7 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   "trace_path":       ".aris/traces/paper-claim-audit/<date>_run<NN>/",
   "thread_id":        "<codex mcp thread id>",
   "reviewer_model":   "<resolved — the model that actually ran (target: gpt-6-sol)>",
-  "reviewer_reasoning": "<resolved — the effort that actually ran (target: high)>",
+  "reviewer_reasoning": "<resolved — the effort that actually ran (target: xhigh)>",
   "generated_at":     "<UTC ISO-8601>",
   "details": {
     "total_claims":   <int>,

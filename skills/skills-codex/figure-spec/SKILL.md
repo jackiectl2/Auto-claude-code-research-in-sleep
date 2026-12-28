@@ -7,6 +7,7 @@ allowed-tools: Bash(*), Read, Write, Edit, mcp__antigravity__antigravity, mcp__a
 
 # FigureSpec: Deterministic JSON → SVG Figure Generation
 
+> **Paper reviewer profile:** Resolve Codex calls with `--profile paper` and pin the returned pair, including deep audits.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -174,7 +175,7 @@ For paper architecture figures, invoke fresh-agent review (same-family provision
 
 ```text
 codex exec:
-  model: gpt-6-astra
+  model: gpt-6-sol
   reasoning_effort: xhigh
   message: |
     Review this SVG figure for a technical paper (architecture / workflow diagram).

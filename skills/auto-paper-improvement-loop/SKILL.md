@@ -1,6 +1,6 @@
 ---
 name: auto-paper-improvement-loop
-description: "Autonomously improve a generated paper via GPT-6-Sol high review → implement fixes → recompile, for 2 rounds. Use when user says \"改论文\", \"improve paper\", \"论文润色循环\", \"auto improve\", or wants to iteratively polish a generated paper."
+description: "Autonomously improve a generated paper via GPT-6-Sol xhigh review → implement fixes → recompile, for 2 rounds. Use when user says \"改论文\", \"improve paper\", \"论文润色循环\", \"auto improve\", or wants to iteratively polish a generated paper."
 argument-hint: "[paper-directory] [— style-ref: <source>] [— edit-whitelist <path>]"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Skill, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status, mcp__model-worker__worker, mcp__model-worker__worker_reply
 ---
@@ -259,14 +259,14 @@ done > /tmp/paper_full_text.txt
 
 ### Step 2: Round 1 Review
 
-Send the full paper text AND compiled PDF to GPT-6-Sol high:
+Send the full paper text AND compiled PDF to GPT-6-Sol xhigh:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     You are reviewing a [VENUE] paper. Please provide a detailed, structured review.
 
@@ -434,7 +434,7 @@ If `REVIEWER_BIAS_GUARD = true` (default), use a **fresh** `codex exec` thread f
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     You are reviewing a [VENUE] paper. This is a fresh, zero-context review.
 
@@ -494,7 +494,7 @@ Run this only if the paper is theory-heavy (≥5 `\begin{theorem}|\begin{lemma}|
 
 ```bash
 # Invoke the canonical adversarial-review primitive on the current paper.
-# /kill-argument runs two fresh-thread codex gpt-6-sol high calls and writes
+# /kill-argument runs two fresh-thread codex gpt-6-sol xhigh calls and writes
 # KILL_ARGUMENT.{md,json} into the paper directory. It is detect-only —
 # it never edits the paper itself.
 /kill-argument "$PAPER_DIR"
@@ -626,7 +626,7 @@ Create `PAPER_IMPROVEMENT_LOG.md` in the paper directory:
 ## Round 1 Review & Fixes
 
 <details>
-<summary>GPT-6-Sol high Review (Round 1)</summary>
+<summary>GPT-6-Sol xhigh Review (Round 1)</summary>
 
 [Full raw review text, verbatim]
 
@@ -640,7 +640,7 @@ Create `PAPER_IMPROVEMENT_LOG.md` in the paper directory:
 ## Round 2 Review & Fixes
 
 <details>
-<summary>GPT-6-Sol high Review (Round 2)</summary>
+<summary>GPT-6-Sol xhigh Review (Round 2)</summary>
 
 [Full raw review text, verbatim]
 

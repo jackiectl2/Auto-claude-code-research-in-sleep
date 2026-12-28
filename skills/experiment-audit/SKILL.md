@@ -45,7 +45,7 @@ This follows `shared-references/reviewer-independence.md` and `shared-references
 
 ## Constants
 
-- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (high). Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (xhigh). Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
 
 ## Reviewer Calling Convention
 
@@ -99,7 +99,7 @@ Based on the selected reviewer backend (see Reviewer Calling Convention), pass O
 
 For `codex`, call `codex exec` with:
 - `model: gpt-6-sol`
-- `config: {"model_reasoning_effort": "high"}`
+- `config: {"model_reasoning_effort": "xhigh"}`
 - `sandbox: read-only`
 - `cwd: [project directory]`
 - `prompt: [the exact full prompt below]`
@@ -192,7 +192,7 @@ Parse the reviewer's response and write `EXPERIMENT_AUDIT.md`:
 # Experiment Audit Report
 
 **Date**: [today]
-**Auditor**: External reviewer backend, high reasoning (cross-model, read-only)
+**Auditor**: External reviewer backend, xhigh reasoning (cross-model, read-only)
 **Project**: [project name]
 
 ## Overall Verdict: [PASS | WARN | FAIL]
@@ -232,7 +232,7 @@ Also write `EXPERIMENT_AUDIT.json` for machine consumption:
 ```json
 {
   "date": "2026-04-10",
-  "auditor": "external-reviewer-high",
+  "auditor": "external-reviewer-xhigh",
   "overall_verdict": "warn",
   "integrity_status": "warn",
   "checks": {

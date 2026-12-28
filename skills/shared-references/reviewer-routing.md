@@ -37,7 +37,7 @@ See the [native Copilot section](#copilot-cli-native-rubber-duck-default-for-aut
 
 ### Codex CLI Tiered Reasoning-Effort Policy
 
-When Codex CLI is the resolved backend (the Claude Code host default outside the bound Copilot case), model **`gpt-6-astra`** (GPT-6-Astra) is used with a **two-tier reasoning-effort policy** (since 2026-07-10; `ultra`/`max` need codex-cli ≥ 0.144.1):
+Project and invocation pins take precedence over this table. New project research and paper reviews request `gpt-6-sol` + `xhigh`, including deep audits. For the unpinned Codex CLI host default or explicit `aris-default`, model **`gpt-6-astra`** (GPT-6-Astra) is used with a **two-tier reasoning-effort policy** (since 2026-07-10; `ultra`/`max` need codex-cli ≥ 0.144.1):
 
 | Tier | `model_reasoning_effort` | Which calls |
 |------|--------------------------|-------------|

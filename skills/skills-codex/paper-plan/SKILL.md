@@ -5,6 +5,7 @@ description: "Generate a structured paper outline from review conclusions and ex
 
 # Paper Plan: From Review Conclusions to Paper Outline
 
+> **Paper reviewer profile:** Resolve Codex calls with `--profile paper` and pin the returned pair, including deep audits.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -21,7 +22,7 @@ Generate a structured, section-by-section paper outline from: **$ARGUMENTS**
 
 ## Constants
 
-- **REVIEWER_MODEL = `gpt-6-astra`** — Model used via a secondary Codex agent for outline review. For `backend=codex`, use an OpenAI model.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Model used via a secondary Codex agent for outline review. For `backend=codex`, use an OpenAI model.
 - **TARGET_VENUE = `ICLR`** — Default venue. User can override (e.g., `/paper-plan "topic" — venue: NeurIPS`). Supported: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL` (IEEE Transactions / Letters), `IEEE_CONF` (IEEE conferences).
 - **MAX_PAGES** — Page limit. For ML conferences: main body to Conclusion end (excluding references, appendix). ICLR=9, NeurIPS=9, ICML=8, AAAI=7 technical-content pages plus references unless the current AAAI CFP says otherwise. **For IEEE venues: references ARE included in page count.** IEEE journal Transactions ≈ 12-14 pages total, Letters ≈ 4-5 pages total; IEEE conference ≈ 5-8 pages total (including references).
 
@@ -209,13 +210,13 @@ For each section, list required citations:
 
 ### Step 6: Cross-Review with REVIEWER_MODEL
 
-Send the complete outline to GPT-6-Astra xhigh for feedback:
+Send the complete outline to GPT-6-Sol xhigh for feedback:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
 codex exec:
-  model: gpt-6-astra
+  model: gpt-6-sol
   reasoning_effort: xhigh
   message: |
     Review this paper outline for a [VENUE] submission.

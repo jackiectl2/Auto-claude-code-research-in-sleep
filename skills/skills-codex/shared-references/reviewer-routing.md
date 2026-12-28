@@ -7,7 +7,7 @@ Resolve invocation directives, `.aris/reviewer.json`, then the host default via
 selectable routes and their session/completion rules. The default below applies
 when no override is selected.
 
-All reviewer-heavy Codex base skills use the same default contract:
+New project research and paper reviews request `gpt-6-sol` + `xhigh`, including deep audits. The host defaults below fill only unset or `aris-default` fields.
 
 - executor: current Codex main agent
 - reviewer: independent Codex CLI reviewer, model `gpt-6-astra` (GPT-6-Astra)

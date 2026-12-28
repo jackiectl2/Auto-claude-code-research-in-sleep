@@ -7,6 +7,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigra
 
 # Paper Claim Audit: Zero-Context Evidence Verification
 
+> **Paper reviewer profile:** Resolve Codex calls with `--profile paper` and pin the returned pair, including deep audits.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -92,7 +93,7 @@ NARRATIVE_REPORT.md, PAPER_PLAN.md, findings.md
 Any .md file that is an executor-written summary
 ```
 
-### Step 2: Fresh Reviewer Audit (GPT-6-Astra — NEW thread, no reply)
+### Step 2: Fresh Reviewer Audit (GPT-6-Sol — NEW thread, no reply)
 
 **CRITICAL: Use a fresh reviewer agent every run.** Never reuse an old reviewer context for this audit.
 
@@ -100,8 +101,8 @@ Any .md file that is an executor-written summary
 
 ```text
 codex exec:
-  model: gpt-6-astra
-  reasoning_effort: ultra
+  model: gpt-6-sol
+  reasoning_effort: xhigh
   message: |
     You are a paper-to-evidence auditor. You have ZERO prior context about
     this research. You will receive only paper source files and raw result
@@ -181,7 +182,7 @@ Parse the reviewer's response and write `PAPER_CLAIM_AUDIT.md`:
 # Paper Claim Audit Report
 
 **Date**: [today]
-**Auditor**: GPT-6-Astra ultra (fresh zero-context thread)
+**Auditor**: GPT-6-Sol xhigh (fresh zero-context thread)
 **Paper**: [paper title from tex]
 
 ## Overall Verdict: [PASS | WARN | FAIL]
@@ -304,11 +305,11 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   "thread_id":        "<codex mcp thread id>",
   "executor_model":   "codex-gpt-6-astra",
   "executor_family":  "openai",
-  "reviewer_model":   "gpt-6-astra",
+  "reviewer_model":   "gpt-6-sol",
   "reviewer_family":  "openai",
   "review_independence": "<actual family comparison>",
   "acceptance_status": "<actual acceptance status>",
-  "reviewer_reasoning": "ultra",
+  "reviewer_reasoning": "xhigh",
   "generated_at":     "<UTC ISO-8601>",
   "details": {
     "total_claims":   <int>,

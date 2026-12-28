@@ -7,6 +7,7 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigra
 
 # Kill Argument Exercise: Adversarial Attack-Defense Review
 
+> **Paper reviewer profile:** Resolve Codex calls with `--profile paper` and pin the returned pair, including deep audits.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -60,7 +61,7 @@ This skill is most valuable for **theory papers** with ≥5 theorem-class enviro
 
 ## Constants
 
-- **REVIEWER_MODEL** = `gpt-6-astra` (default; specify `gpt-5.4` if you want to fall back to the legacy default). Reviewer reasoning effort = `ultra` for the deep-audit core threads (capability fallback never below `xhigh`).
+- **REVIEWER_MODEL** = `gpt-6-sol` + `xhigh` by default for Codex. Pin the resolved paper profile for all attack, defense and adjudication threads.
 - **CONTEXT_POLICY** = `fresh` (REVIEWER_BIAS_GUARD).  Each thread is a fresh `codex exec` call.  **Never** use `codex exec resume`.  No prior review summary, fix list, or executor explanation enters either prompt.
 - **ATTACK_LENGTH** = approximately 200 words (do not exceed 250).  Single coherent argument, not a list.
 - **DEFENSE_DECOMPOSITION** = 3-7 atomic rejection points extracted from the attack memo.  Each gets its own classification.
@@ -107,8 +108,8 @@ Invoke `codex exec` (NOT `codex exec resume`) with the following prompt structur
 
 ```
 codex exec:
-  model: gpt-6-astra
-  reasoning_effort: ultra
+  model: gpt-6-sol
+  reasoning_effort: xhigh
   message: |
     You are simulating a hostile NeurIPS / ICLR / ICML reviewer for a paper.
     This is a kill-argument adversarial check — your task is NOT to give a
@@ -167,8 +168,8 @@ Invoke a second `codex exec` call (still NOT `codex exec resume` — Thread 2 is
 
 ```
 codex exec:
-  model: gpt-6-astra
-  reasoning_effort: ultra
+  model: gpt-6-sol
+  reasoning_effort: xhigh
   message: |
     You are an independent area-chair adjudicator examining whether the
     current paper text answers a hostile reviewer's rejection memo.
@@ -249,7 +250,7 @@ Compose the human-readable report `<paper-dir>/KILL_ARGUMENT.md`:
 # Kill Argument Report — <paper title>
 
 **Date**: <YYYY-MM-DD>
-**Reviewer model**: gpt-6-astra ultra, fresh agents (no codex exec resume)
+**Reviewer model**: gpt-6-sol xhigh, fresh agents (no codex exec resume)
 **Attack agent**: <agent_id 1>
 **Adjudicator agent**: <agent_id 2>
 **Verdict**: <PASS / WARN / FAIL / NOT_APPLICABLE / BLOCKED / ERROR> (`reason_code: <...>`)
@@ -297,11 +298,11 @@ ARIS Audit Artifact Schema (`shared-references/assurance-contract.md`):
   "agent_id": "<defense agent_id — primary; attack agent_id in details>",
   "executor_model": "codex-gpt-6-astra",
   "executor_family": "openai",
-  "reviewer_model": "gpt-6-astra",
+  "reviewer_model": "gpt-6-sol",
   "reviewer_family": "openai",
   "review_independence": "<actual family comparison>",
   "acceptance_status": "<actual acceptance status>",
-  "reviewer_reasoning": "ultra",
+  "reviewer_reasoning": "xhigh",
   "generated_at": "<UTC ISO-8601>",
   "details": {
     "attack_agent_id": "<agent_id 1>",

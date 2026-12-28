@@ -1,12 +1,13 @@
 ---
 name: proof-checker
-description: Rigorous mathematical proof verification and fixing workflow. Reads a LaTeX proof, identifies gaps via fresh-agent Codex GPT-6-Astra ultra review, fixes each gap with full derivations, re-reviews, and generates an audit report. Base review is same-family provisional. Use when user says "检查证明", "verify proof", "proof check", "审证明", "check this proof", or wants rigorous mathematical verification of a theory paper.
+description: Rigorous mathematical proof verification and fixing workflow. Reads a LaTeX proof, identifies gaps via fresh-agent Codex GPT-6-Sol xhigh review, fixes each gap with full derivations, re-reviews, and generates an audit report. Base review is same-family provisional. Use when user says "检查证明", "verify proof", "proof check", "审证明", "check this proof", or wants rigorous mathematical verification of a theory paper.
 argument-hint: "[path-to-tex-file or proof-description]"
 allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
 # Proof Checker: Rigorous Mathematical Verification & Fixing
 
+> **Paper reviewer profile:** Resolve Codex calls with `--profile paper` and pin the returned pair, including deep audits.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Codex default (fresh codex exec)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -30,9 +31,9 @@ Systematically verify a mathematical proof via fresh-agent adversarial review, f
 ## Constants
 
 - MAX_REVIEW_ROUNDS = 3
-- REVIEWER_MODEL = `gpt-6-astra` via Codex reviewer agent, reasoning effort
-  `ultra` for this deep-audit skill (capability fallback never below `xhigh`)
-- **REVIEWER_BACKEND = `codex`** — Default: Codex reviewer agent (`codex exec`, ultra — deep-audit tier). Override with `— reviewer: oracle-pro` for GPT-5.5 Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
+- REVIEWER_MODEL = `gpt-6-sol` via Codex reviewer agent, reasoning effort
+  `xhigh` by default in the project paper profile.
+- **REVIEWER_BACKEND = `codex`** — Default: Codex reviewer agent (`codex exec`, xhigh in the project profile). Override with `— reviewer: oracle-pro` for GPT-5.5 Pro via Oracle MCP. See `shared-references/reviewer-routing.md`.
 - AUDIT_DOC: `PROOF_AUDIT.md` at the paper directory root, alongside `main.tex` (cumulative log; when invoked via `/paper-writing`, this is `paper/PROOF_AUDIT.md`)
 - REPORT_TEX: `proof_audit_report.tex` (formal before/after PDF)
 - STATE_FILE: `PROOF_CHECK_STATE.json` (for recovery)
@@ -238,7 +239,7 @@ artifacts here; the nested Lean task returns evidence without starting another
 `proof-checker` run. Routine proof checks do not require Lean. Reviewer agreement
 and unsuccessful counterexample searches do not discharge a proof obligation.
 
-### Phase 1: First Review (Codex GPT-6-Astra ultra)
+### Phase 1: First Review (Codex GPT-6-Sol xhigh)
 
 Submit the **complete proof content** with the following **mandatory reviewer checklist** in the prompt:
 
@@ -246,8 +247,8 @@ Submit the **complete proof content** with the following **mandatory reviewer ch
 
 ```text
 codex exec:
-  model: gpt-6-astra
-  reasoning_effort: ultra
+  model: gpt-6-sol
+  reasoning_effort: xhigh
   message: |
     You are performing a rigorous mathematical proof review. For EVERY theorem,
     lemma, and proposition, check ALL of the following:
@@ -356,7 +357,7 @@ Log this choice — it is a scope-changing decision when it alters theorem state
 pdflatex -interaction=nonstopmode <file>.tex 2>&1 | grep -E "Error|Warning|undefined"
 ```
 
-### Phase 3: Re-Review (Codex GPT-6-Astra ultra)
+### Phase 3: Re-Review (Codex GPT-6-Sol xhigh)
 
 Launch a fresh reviewer agent for the next review round. Do not use `codex exec resume` here; proof-checker keeps each round independent. Request the same mandatory checklist.
 
@@ -380,8 +381,8 @@ For any fix that resolved a FATAL or CRITICAL issue, submit the **fixed section 
 
 ```text
 codex exec:
-  model: gpt-6-astra
-  reasoning_effort: ultra
+  model: gpt-6-sol
+  reasoning_effort: xhigh
   message: |
     Blind review of the following proof section. You have NOT seen any prior
     review or discussion. Check every step for correctness, hidden assumptions,
@@ -486,7 +487,7 @@ python3 "$WIKI_SCRIPT" add_claim research-wiki/ --slug "<stable-theorem-id>" \
 
 ### Review-independence protocol
 - **Codex executor analyzes and implements; a fresh Codex reviewer provides adversarial review.** Base review remains same-family/provisional.
-- **Codex reasoning always ultra** (deep-audit tier): never below `xhigh` — only the capability fallback in `reviewer-routing.md` may step down, and only on explicit capability errors.
+- Keep the resolved paper pair for each Codex thread, including replies. Apply capability fallback only to unpinned host defaults.
 - **Send full content**: Don't summarize — send actual math for line-by-line checking.
 - **Fresh reviewer agents**: Save each returned `agent_id` for traceability, but launch a new `codex exec` for each review round. Do not use `codex exec resume` across proof-checker rounds.
 
@@ -539,11 +540,11 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   "thread_id":        "<codex mcp thread id>",
   "executor_model":   "codex-gpt-6-astra",
   "executor_family":  "openai",
-  "reviewer_model":   "gpt-6-astra",
+  "reviewer_model":   "gpt-6-sol",
   "reviewer_family":  "openai",
   "review_independence": "<actual family comparison>",
   "acceptance_status": "<actual acceptance status>",
-  "reviewer_reasoning": "ultra",
+  "reviewer_reasoning": "xhigh",
   "generated_at":     "<UTC ISO-8601>",
   "details": {
     "theorems_audited": <int>,

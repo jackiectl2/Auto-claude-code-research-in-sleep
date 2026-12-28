@@ -317,14 +317,14 @@ For each section, list required citations:
 
 ### Step 6: Cross-Review with REVIEWER_MODEL
 
-Send the complete outline to GPT-6-Sol high for feedback:
+Send the complete outline to GPT-6-Sol xhigh for feedback:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Review this paper outline for a [VENUE] submission.
     [full outline including Claims-Evidence Matrix]

@@ -9,6 +9,8 @@ allowed-tools: Bash(*), Read, Write, Grep, Glob
 
 Audit target: **$ARGUMENTS**
 
+> **Project rule takes precedence.** If the project has `INTEGRITY-FORENSICS.md`, stop here and follow that guide's authorization and execution rules. For a user-approved Paper Final Review step 6, use the project's `forensics` profile (`gpt-6-sol` + `xhigh`) for every Codex audit dimension. Keep the original evidence checks and prompts. The standalone launcher below applies only when that project guide is absent.
+
 > **What this is.** ARIS generates papers; [Anti-Autoresearch](https://github.com/wanshuiyin/Anti-Autoresearch)
 > is its outward-pointed dual — reviewer-side integrity forensics (46 patterns
 > across 8 families, deterministic GRIM/GRIMMER/statcheck core, span-anchored

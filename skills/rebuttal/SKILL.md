@@ -7,6 +7,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, Skill, WebSearch, WebFetc
 
 # Workflow 4: Rebuttal
 
+> **Paper reviewer profile:** Resolve Codex stress tests, improvements and audits with `--profile paper` (new projects use `gpt-6-sol` + `xhigh`). Carry the project route into child skills.
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this
@@ -52,7 +53,7 @@ Workflow 4:   rebuttal (post-submission external reviews)
 
 - **VENUE = `ICML`** — Default venue. Override if needed.
 - **DELIVERABLE_MODE = `venue_verified`** — Determine `text_response`, `revised_manuscript`, or `combined` from the actual venue process. Do not assume text-only when a major/minor revision can replace the paper PDF.
-- **REVIEWER_MODEL = `gpt-6-astra`** — Default model for the Codex backend. Used for internal stress-testing. Manual backend uses a model the user chooses — it must be a recognized model from a different family (OpenAI, Anthropic, Google, DeepSeek, Moonshot/Kimi, Qwen).
+- **REVIEWER_MODEL = `gpt-6-sol`** — Default model for the Codex backend. Used for internal stress-testing. Manual backend uses a model the user chooses — it must be a recognized model from a different family (OpenAI, Anthropic, Google, DeepSeek, Moonshot/Kimi, Qwen).
 - **REVIEWER_BACKEND = `codex`** — Default: Codex CLI (xhigh). Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If the selected backend is unavailable, record `REVIEW_UNAVAILABLE` and use the linked protocol's self-check fallback; do not silently switch backends or claim the external review passed. See `shared-references/reviewer-routing.md`.
 - **MAX_INTERNAL_DRAFT_ROUNDS = 2** — draft → lint → revise.
 - **VENUE_MODE = `single_document`** — `single_document` for one shared author response, or `per_reviewer_thread` when each reviewer thread renders independently. Confirm the venue/interface before drafting if unclear. Affects Phase 4/7 output shape.
@@ -288,7 +289,7 @@ Use the selected backend. *For codex:*
 
 ```
 codex exec:
-  model: gpt-6-astra
+  model: gpt-6-sol
   config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Stress-test this rebuttal draft:

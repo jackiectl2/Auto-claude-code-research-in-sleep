@@ -319,7 +319,7 @@ Preserve review evidence and each ranker's original ballot.
 
 For each surviving idea, run a deeper evaluation:
 
-1. **Novelty check**: Use the `/novelty-check` workflow (multi-source search + GPT-6-Astra cross-verification) for each idea
+1. **Novelty check**: Use the `/novelty-check` workflow (multi-source search + the selected discovery reviewer) for each idea
 
 2. **Critical review**: Use a fresh reviewer context:
    ```text
@@ -346,7 +346,7 @@ For each surviving idea, run a deeper evaluation:
        deserves a pilot slot and what result would convince you.
    ```
 
-3. **Combine rankings**: Merge your assessment with GPT-6-Astra's ranking. Allocate pilot slots using the selected effort range.
+3. **Combine rankings**: Merge your assessment with the selected triage reviewer's ranking. Allocate pilot slots using the selected effort range.
 
 ### Phase 5: Parallel Pilot Experiments
 

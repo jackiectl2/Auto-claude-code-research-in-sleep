@@ -216,7 +216,7 @@ contract is what gets graded.)
    ```
    codex exec:
      model: gpt-6-sol
-     config: {"model_reasoning_effort": "high"}
+     config: {"model_reasoning_effort": "xhigh"}
      prompt: |
        You are negotiating the acceptance contract for a paper BEFORE it is
        written. Read these files directly:
@@ -461,7 +461,7 @@ Shall I proceed with the improvement loop?
 ```
 if paper contains \begin{theorem} or \begin{lemma} or \begin{proof}:
     Run /proof-checker "paper/"
-    This invokes GPT-6-Sol high to:
+    This invokes GPT-6-Sol xhigh to:
     - Verify all proof steps (hypothesis discharge, interchange justification, etc.)
     - Check for logic gaps, quantifier errors, missing domination conditions
     - Attempt counterexamples on key lemmas
@@ -506,9 +506,9 @@ If `— style-ref: <source>` was passed in `$ARGUMENTS` and the helper succeeded
 
 **What this does (2 rounds):**
 
-**Round 1:** GPT-6-Sol high reviews the full paper → identifies CRITICAL/MAJOR/MINOR issues → Claude Code implements fixes → recompile → save `main_round1.pdf`
+**Round 1:** GPT-6-Sol xhigh reviews the full paper → identifies CRITICAL/MAJOR/MINOR issues → Claude Code implements fixes → recompile → save `main_round1.pdf`
 
-**Round 2:** GPT-6-Sol high re-reviews the recompiled draft cold (fresh review — no fix summaries, no conversation carry-over) → identifies remaining issues → Claude Code implements fixes → recompile → save `main_round2.pdf`
+**Round 2:** GPT-6-Sol xhigh re-reviews the recompiled draft cold (fresh review — no fix summaries, no conversation carry-over) → identifies remaining issues → Claude Code implements fixes → recompile → save `main_round2.pdf`
 
 **Typical improvements (calibration cuts both ways):**
 - Fix assumption-model mismatches
@@ -623,7 +623,7 @@ this ARIS launcher automatically. Treat this paper-writing run as
 opt-out receipt with the reason `project explicit-only forensics policy`, and
 report that full forensics remains pending until the user calls the project
 guide. This preserves the project's separate, user-triggered Paper Final Review
-step and its `gpt-6-sol` + `high` reviewer pair. An explicit request to run
+step and its `gpt-6-sol` + `xhigh` reviewer pair. An explicit request to run
 forensics must follow that project guide directly; it does not turn on this
 upstream launcher with a different model.
 

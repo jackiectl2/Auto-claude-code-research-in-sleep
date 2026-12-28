@@ -8,6 +8,8 @@ argument-hint: "[paper-dir | pdf | arxiv-id]"
 
 Audit target: **$ARGUMENTS**
 
+> **Project rule takes precedence.** If the project has `INTEGRITY-FORENSICS.md`, stop here and follow that guide's authorization and execution rules. For a user-approved Paper Final Review step 6, use the project's `forensics` profile (`gpt-6-sol` + `xhigh`) for every Codex audit dimension. Keep the original evidence checks and prompts. The standalone launcher below applies only when that project guide is absent.
+
 > Same launcher doctrine as the mainline skill: SHA-pin, upstream eval-gate
 > validation per pin, delegate unchanged, no vendoring, no forking, **no
 > reviewer knobs**. The one Codex-native difference: upstream's nine auditor

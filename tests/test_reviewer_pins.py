@@ -21,13 +21,6 @@ import sys
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FLOOR = {"xhigh", "max", "ultra"}
-# Explicit fork research/paper profiles. Never relax unpinned or discovery calls.
-SOL_HIGH_PROFILES = {
-    "ablation-planner", "auto-paper-improvement-loop", "auto-review-loop",
-    "citation-audit", "experiment-bridge", "figure-spec", "kill-argument",
-    "paper-claim-audit", "paper-figure", "paper-plan", "paper-write", "paper-writing",
-    "result-to-claim", "training-check",
-}
 MODEL_RE = re.compile(r"^\s*(?:- )?`?[\"']?model[\"']?`?:\s*(?:[\"'`]?gpt-|REVIEWER_MODEL)", re.M)
 EFFORT_RE = re.compile(r"(?:model_)?reasoning_effort[\"'`]?:\s*[\"'`]?([a-z]+)")
 
@@ -78,10 +71,6 @@ def check_repo(root=REPO):
                 m = EFFORT_RE.search(block)
                 if m is None:
                     problems.append(f"{rel}: fresh reviewer block lacks an effort pin ({head})")
-                elif (head == "codex exec:" and m.group(1) == "high"
-                      and os.path.basename(dirpath) in SOL_HIGH_PROFILES
-                      and re.search(r"^\s*model: gpt-6-sol\s*$", block, re.M)):
-                    continue
                 elif m.group(1) not in FLOOR:
                     problems.append(f"{rel}: effort '{m.group(1)}' below review floor ({head})")
     return problems

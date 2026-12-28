@@ -224,7 +224,7 @@ Send figure descriptions and captions to GPT-6-Sol for review:
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Review these figure/table plans for a [VENUE] submission.
 

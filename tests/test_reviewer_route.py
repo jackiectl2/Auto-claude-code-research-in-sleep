@@ -43,6 +43,21 @@ def test_idea_discovery_delegates_codex_phase_profiles(tree):
         assert "gpt-" not in body.split("**What this does:**", 1)[1].split("\n\n", 1)[0].lower()
 
 
+@pytest.mark.parametrize("tree", ["skills", "skills/skills-codex"])
+def test_project_review_examples_match_both_hosts(tree):
+    pack = Path(__file__).resolve().parents[1] / tree
+    for skill in ("research-pipeline", "experiment-bridge", "auto-review-loop", "paper-writing",
+                  "rebuttal", "resubmit-pipeline", "integrity-forensics"):
+        text = (pack / skill / "SKILL.md").read_text().lower()
+        assert "gpt-6-sol" in text and "xhigh" in text, skill
+        if skill == "integrity-forensics":
+            assert "integrity-forensics.md" in text and "`forensics` profile" in text
+        else:
+            assert "gpt-6-astra" not in text, skill
+        if skill in ("paper-writing", "rebuttal", "resubmit-pipeline"):
+            assert "--profile paper" in text
+
+
 @pytest.mark.parametrize("host", ["codex", "claude-code", "copilot"])
 @pytest.mark.parametrize("tier,effort", [("deep", "ultra"), ("regular", "xhigh")])
 def test_host_defaults(tmp_path, host, tier, effort):
@@ -150,17 +165,17 @@ def test_supported_efforts(tmp_path, backend, effort):
 def test_project_phase_profiles_do_not_change_other_providers(tmp_path):
     configure(
         tmp_path,
-        backend="codex", model="gpt-6.1-sol", effort="xhigh",
+        backend="codex", model="gpt-6.1-sol", effort="max",
         profiles={
-            "idea_creator": {"model": "gpt-6-sol", "effort": "high"},
-            "paper": {"model": "gpt-6-sol", "effort": "high"},
+            "idea_creator": {"model": "gpt-6-sol", "effort": "xhigh"},
+            "paper": {"model": "gpt-6-sol", "effort": "xhigh"},
         },
     )
     assert (resolve_route(tmp_path, "claude-code", "deep")["model"],
-            resolve_route(tmp_path, "claude-code", "deep")["effort"]) == ("gpt-6.1-sol", "xhigh")
+            resolve_route(tmp_path, "claude-code", "deep")["effort"]) == ("gpt-6.1-sol", "max")
     for profile in ("idea_creator", "paper"):
         route = resolve_route(tmp_path, "claude-code", "deep", profile=profile)
-        assert (route["model"], route["effort"]) == ("gpt-6-sol", "high")
+        assert (route["model"], route["effort"]) == ("gpt-6-sol", "xhigh")
     override = resolve_route(tmp_path, "claude-code", "deep", profile="paper", model="gpt-6-astra", effort="xhigh")
     assert (override["model"], override["effort"]) == ("gpt-6-astra", "xhigh")
     other = resolve_route(tmp_path, "claude-code", "deep", profile="paper", reviewer="grok")

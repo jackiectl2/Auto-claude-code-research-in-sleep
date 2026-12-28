@@ -536,14 +536,14 @@ the reader — break it.
 
 ### Step 6: Cross-Review with REVIEWER_MODEL
 
-Send the complete draft to GPT-6-Sol high:
+Send the complete draft to GPT-6-Sol xhigh:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     Review this [VENUE] paper draft (main body, excluding appendix).
 

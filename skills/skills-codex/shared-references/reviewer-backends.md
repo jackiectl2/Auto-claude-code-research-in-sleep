@@ -33,6 +33,13 @@ their own explicit model and effort in that file. Preserve earlier projects'
 top-level and paper/idea settings when no phase profile is selected. Explicit
 invocation overrides take priority over the selected profile.
 
+New ARIS projects use `gpt-6-sol` + `xhigh` for Codex research and paper
+reviews, including deep audits, rebuttal stress tests and resubmission.
+Use `--profile research` for experiments and the research loop, and
+`--profile paper` for manuscript reviews, rebuttal and resubmission.
+Keep the dedicated discovery, forensics and final profiles intact. Tier
+defaults below only fill unset fields or an explicit `aris-default`.
+
 Supported routes:
 
 | Backend | Transport and default pair |

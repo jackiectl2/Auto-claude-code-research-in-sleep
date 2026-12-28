@@ -128,7 +128,7 @@ Before deploying, send the experiment code to a secondary Codex reviewer with xh
 
 ```text
 codex exec:
-  model: gpt-6-astra
+  model: gpt-6-sol
   reasoning_effort: xhigh
   message: |
     Review the following experiment implementation for correctness.

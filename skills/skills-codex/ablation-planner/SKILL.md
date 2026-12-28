@@ -31,7 +31,7 @@ Read available project files to build the full picture:
 
 ```text
 codex exec:
-  model: gpt-6-astra
+  model: gpt-6-sol
   reasoning_effort: xhigh
   message: |
     You are a rigorous ML reviewer planning ablation studies.

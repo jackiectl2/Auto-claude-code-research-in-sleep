@@ -87,7 +87,7 @@ Only escalate to Codex when the signal is ambiguous. For clearly good or clearly
 ```
 codex exec:
   model: gpt-6-sol
-  config: {"model_reasoning_effort": "high"}
+  config: {"model_reasoning_effort": "xhigh"}
   prompt: |
     TRAINING HEALTH CHECK — need your judgment on ambiguous metrics.
 
