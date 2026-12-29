@@ -31,13 +31,15 @@
 #   --skip-new: skip every new skill without recording a decline (same as the
 #               automatic behavior when there is no TTY)
 #
-# On successful --apply, writes $HOME/.aris/repo <- this repo's root (helper
+# --no-global-pointer: leave ~/.aris/repo alone.
+# Otherwise, successful --apply writes $HOME/.aris/repo <- this repo's root (helper
 # resolution chain layer 4, #366) so copy-installed skills can find tools/.
 
 set -euo pipefail
 
 # ─── Parse arguments ───────────────────────────────────────────────────────────
 APPLY=false
+NO_GLOBAL_POINTER=false
 MODE="global"
 PROJECT_PATH=""
 TARGET_SUBDIR=".claude/skills"
@@ -49,6 +51,10 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply)
             APPLY=true
+            shift
+            ;;
+        --no-global-pointer)
+            NO_GLOBAL_POINTER=true
             shift
             ;;
         --add-new)
@@ -85,7 +91,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         *)
             echo "Unknown argument: $1"
-            echo "Usage: bash tools/smart_update.sh [--apply] [--add-new|--skip-new] [--project <path> [--target-subdir <rel>]] [--upstream <path> --local <path>]"
+            echo "Usage: bash tools/smart_update.sh [--apply] [--no-global-pointer] [--add-new|--skip-new] [--project <path> [--target-subdir <rel>]] [--upstream <path> --local <path>]"
             exit 1
             ;;
     esac
@@ -135,6 +141,15 @@ case "$MODE" in
         SCOPE="Global"
         ;;
 esac
+
+# A copied update would diverge from the pin. A bare --apply launched
+# from the pinned project root would update global skills instead.
+if [[ "$MODE" == project && -f "$PROJECT_ROOT/.aris/aris-source.json" ]] ||
+   [[ "$MODE" == global && -f .aris/aris-source.json ]] ||
+   [[ -f "$LOCAL_DIR/../../.aris/aris-source.json" ]]; then
+    echo 'Pinned ARIS. From the project root, preview with python3 ../new-project-jc-aris/scripts/switch_aris_version.py --project "$PWD".' >&2
+    exit 2
+fi
 
 # ─── Deprecate nested --target-subdir (.claude/skills/aris, .agents/skills/aris) ──
 # Nested install hides skills from Claude Code's slash-command discovery (it scans
@@ -255,6 +270,7 @@ catalog_group_of() {  # $1 = skill name -> group id, or "?" if unknown
 # Layer-4 helper resolution (#366): a global pointer file lets globally/copy-
 # installed skills find $ARIS_REPO/tools without a per-project install.
 ensure_global_pointer() {
+    $NO_GLOBAL_POINTER && return 0
     local pointer="$HOME/.aris/repo"
     mkdir -p "$(dirname "$pointer")" 2>/dev/null || return 0
     local cur=""
@@ -586,6 +602,7 @@ else
             CMD_HINT="bash tools/smart_update.sh --apply"
             ;;
     esac
+    $NO_GLOBAL_POINTER && CMD_HINT="$CMD_HINT --no-global-pointer"
     echo -e "Dry run complete. Run with ${GREEN}--apply${NC} to perform updates:"
     echo -e "  ${GREEN}${CMD_HINT}${NC}"
 fi

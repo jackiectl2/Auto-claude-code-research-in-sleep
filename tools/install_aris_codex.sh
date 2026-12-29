@@ -44,7 +44,8 @@
 #   --with-claude-review-overlay     install skills-codex-claude-review on top
 #   --with-gemini-review-overlay     install skills-codex-gemini-review on top
 #   --dry-run                        show plan, no writes
-#   --quiet                          no prompts
+#   --quiet                          noninteractive; still show the plan with --dry-run
+#   --no-global-pointer              leave ~/.aris/repo alone (automatic for pinned projects)
 #   --no-doc                         skip AGENTS.md managed block update
 #   --replace-link NAME              replace a conflicting symlink for NAME
 #   --clear-stale-lock               clear a stale installer lock
@@ -71,6 +72,7 @@ ARIS_REPO_OVERRIDE=""
 ACTION="auto"
 DRY_RUN=false
 QUIET=false
+NO_GLOBAL_POINTER=false
 NO_DOC=false
 CLEAR_STALE_LOCK=false
 WITH_CLAUDE_OVERLAY=false
@@ -83,7 +85,7 @@ SELECT_ALL=false
 NEW_POLICY=""        # "" (prompt) | add | skip
 LIST_GROUPS=false
 
-usage() { sed -n '2,49p' "$0" | sed 's/^# \?//'; }
+usage() { sed -n '2,51p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -94,6 +96,7 @@ while [[ $# -gt 0 ]]; do
         --with-gemini-review-overlay) WITH_GEMINI_OVERLAY=true; shift ;;
         --dry-run) DRY_RUN=true; shift ;;
         --quiet) QUIET=true; shift ;;
+        --no-global-pointer) NO_GLOBAL_POINTER=true; shift ;;
         --no-doc) NO_DOC=true; shift ;;
         --replace-link) REPLACE_LINK_NAMES+=("${2:?--replace-link requires NAME}"); shift 2 ;;
         --clear-stale-lock) CLEAR_STALE_LOCK=true; shift ;;
@@ -122,7 +125,7 @@ if $SELECT_ALL && [[ -n "$SELECT_GROUPS$SELECT_SKILLS" ]]; then
     echo "Error: --all cannot be combined with --groups/--skills (only --exclude)" >&2; exit 2
 fi
 
-log() { $QUIET && return 0; echo "$@"; }
+log() { $QUIET && ! $DRY_RUN && return 0; echo "$@"; }
 warn() { echo "warning: $*" >&2; }
 die() { echo "error: $*" >&2; exit 1; }
 prompt() { $QUIET && return 0; printf "%s " "$1" >&2; read -r REPLY; [[ "$REPLY" =~ ^[Yy]$ ]]; }
@@ -494,6 +497,7 @@ filter_upstream_by_selection() {  # $1 = upstream file, $2 = selected file, $3 =
 # installed skills find $ARIS_REPO/tools without a per-project install.
 ensure_global_pointer() {
     $DRY_RUN && return 0
+    $NO_GLOBAL_POINTER && return 0
     mkdir -p "$(dirname "$GLOBAL_POINTER")" 2>/dev/null || { warn "cannot create $(dirname "$GLOBAL_POINTER") — skipping global pointer"; return 0; }
     local cur=""
     [[ -f "$GLOBAL_POINTER" ]] && cur="$(cat "$GLOBAL_POINTER" 2>/dev/null || true)"
@@ -516,7 +520,6 @@ load_manifest() {
     ' "$path" > "$out"
 }
 
-manifest_lookup_target() { awk -F'\t' -v n="$2" '$2==n {print $4; exit}' "$1"; }
 manifest_lookup_source() { awk -F'\t' -v n="$2" '$2==n {print $3; exit}' "$1"; }
 manifest_repo_root() { awk -F'\t' '$1=="repo_root" {print $2; exit}' "$1"; }
 manifest_names() { awk -F'\t' '{print $2}' "$1"; }
@@ -528,6 +531,11 @@ PROJECT_PATH="$(abs_path "$PROJECT_PATH")"
 ARIS_REPO="$(resolve_aris_repo)"
 PROJECT_SKILLS_DIR="$PROJECT_PATH/$SKILLS_REL"
 PROJECT_ARIS_DIR="$PROJECT_PATH/$ARIS_DIR_NAME"
+SWITCH_HINT=""
+if [[ -f "$PROJECT_ARIS_DIR/aris-source.json" ]]; then
+    NO_GLOBAL_POINTER=true
+    SWITCH_HINT='Pinned ARIS. From the project root, preview with `python3 ../new-project-jc-aris/scripts/switch_aris_version.py --project "$PWD"`. Optionally select `--commit <sha>` and add `--apply` after review.'
+fi
 MANIFEST_PATH="$PROJECT_ARIS_DIR/$MANIFEST_NAME"
 MANIFEST_PREV="$PROJECT_ARIS_DIR/$MANIFEST_PREV_NAME"
 LOCK_DIR="$PROJECT_ARIS_DIR/$LOCK_DIR_NAME"
@@ -598,7 +606,7 @@ acquire_lock() {
 
 compute_plan() {
     local upstream_file="$1" manifest_data="$2" out="$3"
-    local kind name source_rel target_path expected_target current_target in_manifest
+    local kind name source_rel target_path expected_target current_target in_manifest recorded_source
     : > "$out"
 
     while IFS='|' read -r kind name source_rel; do
@@ -606,7 +614,8 @@ compute_plan() {
         target_path="$PROJECT_SKILLS_DIR/$name"
         expected_target="$ARIS_REPO/$source_rel"
         in_manifest=false
-        [[ -n "$(manifest_lookup_target "$manifest_data" "$name")" ]] && in_manifest=true
+        recorded_source="$(manifest_lookup_source "$manifest_data" "$name")"
+        [[ -n "$recorded_source" ]] && in_manifest=true
 
         if [[ -L "$target_path" ]]; then
             current_target="$(read_link_target "$target_path")"
@@ -617,7 +626,10 @@ compute_plan() {
                 else
                     printf "ADOPT|%s|%s|%s|\n" "$kind" "$name" "$source_rel" >> "$out"
                 fi
-            elif $in_manifest || name_in_replace_allowlist "$name"; then
+            # On a fixed snapshot only overlay changes should need a relink.
+            # A name in the manifest alone cannot establish current ownership.
+            elif { $in_manifest && [[ -z "$SWITCH_HINT" || "$current_target" == "$ARIS_REPO/$recorded_source" ]]; } ||
+                 name_in_replace_allowlist "$name"; then
                 printf "UPDATE_TARGET|%s|%s|%s|%s\n" "$kind" "$name" "$source_rel" "$current_target" >> "$out"
             else
                 printf "CONFLICT|%s|%s|%s|symlink_to:%s\n" "$kind" "$name" "$source_rel" "$current_target" >> "$out"
@@ -824,7 +836,14 @@ update_agents_doc() {
     local count packages_csv new_block new_content tmp current
     count="$(wc -l < "$installed_names_file" | tr -d ' ')"
     packages_csv="$(selected_packages | paste -sd, -)"
-    local repo_lookup_cmd
+    local repo_lookup_cmd update_hint="$SWITCH_HINT" pointer_flag=""
+    if [[ -z "$update_hint" ]]; then
+        $NO_GLOBAL_POINTER && pointer_flag=" --no-global-pointer"
+        update_hint="Update upstream or rerun:
+\`bash $ARIS_REPO/tools/install_aris_codex.sh \"$PROJECT_PATH\" --reconcile$pointer_flag\`
+For copied Codex installs, use:
+\`bash $ARIS_REPO/tools/smart_update_codex.sh --project \"$PROJECT_PATH\"$pointer_flag\`"
+    fi
     repo_lookup_cmd="ARIS_REPO=\$(awk -F'\\t' '\$1==\"repo_root\"{print \$2; exit}' \"$PROJECT_PATH/$ARIS_DIR_NAME/$MANIFEST_NAME\")"
     new_block="$BLOCK_BEGIN
 ## ARIS Codex Skill Scope
@@ -836,10 +855,8 @@ Project skill path: \`$SKILLS_REL/<skill-name>\`
 For ARIS Codex workflows, prefer the project-local skills under \`$SKILLS_REL/\`.
 When a skill needs ARIS helper scripts, resolve the repo root from the manifest or set it explicitly:
 \`$repo_lookup_cmd\`
-Do not edit or delete symlinked skills in place; update upstream or rerun:
-\`bash $ARIS_REPO/tools/install_aris_codex.sh \"$PROJECT_PATH\" --reconcile\`
-For copied Codex installs, use:
-\`bash $ARIS_REPO/tools/smart_update_codex.sh --project \"$PROJECT_PATH\"\`
+Do not edit or delete symlinked skills in place.
+$update_hint
 
 ### Goal Pulse for Codex Goals
 Goal Pulse is opt-in: only when this project or the user explicitly opts in for the current Goal thread, read and enable HERO Goal Pulse. Starting or resuming a Goal alone does not enable it:
@@ -1008,6 +1025,10 @@ fi
 if [[ "$ACTION" == "reconcile" && ! -f "$MANIFEST_PATH" ]]; then
     die "--reconcile requires existing manifest; none found at $MANIFEST_PATH"
 fi
+if [[ -n "$SWITCH_HINT" && -f "$MANIFEST_PATH" ]]; then
+    [[ "$(manifest_repo_root "$MANIFEST_PATH")" -ef "$ARIS_REPO" ]] || \
+        die "CONFLICT: refusing to change the pinned source during reconcile. $SWITCH_HINT"
+fi
 
 UPSTREAM_FILE="$(mktemp -t aris-codex-upstream.XXXX)"
 build_upstream_inventory "$ARIS_REPO" "$UPSTREAM_FILE"
@@ -1029,6 +1050,9 @@ log "Selection: $N_SELECTED of $N_UPSTREAM upstream skills"
 PLAN_FILE="$(mktemp -t aris-codex-plan.XXXX)"
 compute_plan "$SELECTED_UPSTREAM" "$MANIFEST_DATA" "$PLAN_FILE"
 print_plan "$PLAN_FILE"
+if $DRY_RUN && $NO_GLOBAL_POINTER; then
+    log "  Global pointer unchanged: $GLOBAL_POINTER"
+fi
 
 if grep -q '^CONFLICT|' "$PLAN_FILE"; then
     log ""

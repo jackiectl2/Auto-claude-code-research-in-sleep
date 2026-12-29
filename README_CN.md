@@ -129,6 +129,8 @@ ARIS 读论文 → 找弱点 → 克隆代码 → 针对*那些*弱点用*那套
 
 ## 3. 🚀 快速开始
 
+**New Project Skill 固定版本的项目。** 如果项目有 `.aris/aris-source.json`，请在项目根目录运行 `python3 ../new-project-jc-aris/scripts/switch_aris_version.py --project "$PWD"` 预览换版，可用 `--commit <sha>` 指定版本，核对后再加 `--apply`。Claude 和 Codex 的 Bash 安装器会自动保留这些项目所在机器的 `~/.aris/repo`。只在同一快照内使用 `--reconcile`。其他项目也可以给这两种安装器或对应的复制式更新器传入 `--no-global-pointer`，保留原全局指针。两个安装器都支持 `--quiet --dry-run` 非交互预览。
+
 ```bash
 # 1. 安装 skills —— 项目级 symlink（推荐）
 git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git

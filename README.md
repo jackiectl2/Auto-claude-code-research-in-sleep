@@ -140,6 +140,8 @@ Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Code
 
 ## 3. 🚀 Quick Start
 
+**Projects pinned by New Project Skill.** If a project has `.aris/aris-source.json`, preview a version change from the project root with `python3 ../new-project-jc-aris/scripts/switch_aris_version.py --project "$PWD"`. Optionally select `--commit <sha>` and add `--apply` after reviewing the plan. The Claude and Codex Bash installers preserve `~/.aris/repo` automatically for these projects. Use `--reconcile` only within the same snapshot. For other projects, add `--no-global-pointer` to either Bash installer or either copy updater to leave the global fallback unchanged. Both installers show a noninteractive preview with `--quiet --dry-run`.
+
 ```bash
 # 1. Install skills — project-local symlinks (recommended)
 git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git

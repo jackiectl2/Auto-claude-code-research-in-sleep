@@ -27,12 +27,14 @@
 # shared-references is support content, not a selectable skill: it is always
 # kept in sync and never subject to this confirmation.
 #
-# On successful --apply, writes $HOME/.aris/repo <- this repo's root (helper
+# --no-global-pointer: leave ~/.aris/repo alone.
+# Otherwise, successful --apply writes $HOME/.aris/repo <- this repo's root (helper
 # resolution chain layer 4, #366) so copy-installed skills can find tools/.
 
 set -euo pipefail
 
 APPLY=false
+NO_GLOBAL_POINTER=false
 MODE="global"
 PROJECT_PATH=""
 CUSTOM_UPSTREAM=""
@@ -42,11 +44,12 @@ HAS_CUSTOM_LOCAL=false
 OVERLAYS=()
 NEW_POLICY=""   # "" (prompt) | add | skip
 
-usage() { sed -n '2,31p' "$0" | sed 's/^# \?//'; }
+usage() { sed -n '2,32p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apply) APPLY=true; shift ;;
+        --no-global-pointer) NO_GLOBAL_POINTER=true; shift ;;
         --add-new) NEW_POLICY="add"; shift ;;
         --skip-new) NEW_POLICY="skip"; shift ;;
         --project) MODE="project"; PROJECT_PATH="${2:?--project requires path}"; shift 2 ;;
@@ -106,6 +109,14 @@ case "$MODE" in
         ;;
 esac
 
+# A copied update would diverge from the pin. A bare --apply launched
+# from the pinned project root would update global skills instead.
+if [[ "$MODE" == project && -f "$PROJECT_ROOT/.aris/aris-source.json" ]] ||
+   [[ "$MODE" == global && -f .aris/aris-source.json ]] ||
+   [[ -f "$LOCAL_DIR/../../.aris/aris-source.json" ]]; then
+    die 'Pinned ARIS. From the project root, preview with python3 ../new-project-jc-aris/scripts/switch_aris_version.py --project "$PWD".'
+fi
+
 [[ -d "$UPSTREAM_DIR" ]] || die "upstream directory not found: $UPSTREAM_DIR"
 [[ -d "$LOCAL_DIR" ]] || die "local directory not found: $LOCAL_DIR"
 
@@ -126,6 +137,7 @@ catalog_group_of() {  # $1 = skill name -> group id, or "?" if unknown
 # Layer-4 helper resolution (#366): a global pointer file lets globally/copy-
 # installed skills find $ARIS_REPO/tools without a per-project install.
 ensure_global_pointer() {
+    $NO_GLOBAL_POINTER && return 0
     local pointer="$HOME/.aris/repo"
     mkdir -p "$(dirname "$pointer")" 2>/dev/null || return 0
     local cur=""

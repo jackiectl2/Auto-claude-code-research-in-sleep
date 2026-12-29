@@ -35,7 +35,8 @@
 # Options:
 #   --aris-repo PATH       override aris-repo discovery
 #   --dry-run              show plan, no writes
-#   --quiet                no prompts; abort on any condition that would prompt
+#   --quiet                noninteractive; still show the plan with --dry-run
+#   --no-global-pointer    leave ~/.aris/repo alone (automatic for pinned projects)
 #   --no-doc               skip CLAUDE.md update
 #   --adopt-existing NAME  adopt a non-managed symlink that already points to
 #                          the correct upstream target (repeatable)
@@ -109,6 +110,7 @@ ARIS_REPO_OVERRIDE=""
 ACTION="auto"        # auto | reconcile | uninstall
 DRY_RUN=false
 QUIET=false
+NO_GLOBAL_POINTER=false
 NO_DOC=false
 FROM_OLD=false
 MIGRATE_COPY=""      # "" | keep-user | prefer-upstream
@@ -168,6 +170,7 @@ while [[ $# -gt 0 ]]; do
         --aris-repo)         FORWARDED_ARGS+=("$1" "${2:?--aris-repo requires path}"); ARIS_REPO_OVERRIDE="$2"; shift 2 ;;
         --dry-run)           FORWARDED_ARGS+=("$1"); DRY_RUN=true; shift ;;
         --quiet)             FORWARDED_ARGS+=("$1"); QUIET=true; shift ;;
+        --no-global-pointer) FORWARDED_ARGS+=("$1"); NO_GLOBAL_POINTER=true; shift ;;
         --no-doc)            FORWARDED_ARGS+=("$1"); NO_DOC=true; shift ;;
         --from-old)          FORWARDED_ARGS+=("$1"); FROM_OLD=true; CLAUDE_ONLY_FLAGS_USED+=("--from-old"); shift ;;
         --migrate-copy)      FORWARDED_ARGS+=("$1" "${2:?--migrate-copy requires keep-user|prefer-upstream}"); MIGRATE_COPY="$2"; CLAUDE_ONLY_FLAGS_USED+=("--migrate-copy"); shift 2 ;;
@@ -214,7 +217,7 @@ if $SELECT_ALL && [[ -n "$SELECT_GROUPS$SELECT_SKILLS" ]]; then
 fi
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
-log()      { $QUIET && return 0; echo "$@"; }
+log()      { $QUIET && ! $DRY_RUN && return 0; echo "$@"; }
 warn()     { echo "warning: $*" >&2; }
 die()      { echo "error: $*" >&2; exit 1; }
 prompt()   { $QUIET && return 1; printf "%s " "$1" >&2; read -r REPLY; [[ "$REPLY" =~ ^[Yy]$ ]]; }
@@ -619,6 +622,7 @@ filter_upstream_by_selection() {  # $1 = upstream file, $2 = selected file, $3 =
 # installed skills find $ARIS_REPO/tools without a per-project install.
 ensure_global_pointer() {
     $DRY_RUN && return 0
+    $NO_GLOBAL_POINTER && return 0
     mkdir -p "$(dirname "$GLOBAL_POINTER")" 2>/dev/null || { warn "cannot create $(dirname "$GLOBAL_POINTER") — skipping global pointer"; return 0; }
     local cur=""
     [[ -f "$GLOBAL_POINTER" ]] && cur="$(cat "$GLOBAL_POINTER" 2>/dev/null || true)"
@@ -701,6 +705,11 @@ ARIS_REPO="$(resolve_aris_repo)"
 SKILLS_DIR_ABS="$ARIS_REPO/skills"
 PROJECT_SKILLS_DIR="$PROJECT_PATH/$SKILLS_REL"
 PROJECT_ARIS_DIR="$PROJECT_PATH/$ARIS_DIR_NAME"
+SWITCH_HINT=""
+if [[ -f "$PROJECT_ARIS_DIR/aris-source.json" ]]; then
+    NO_GLOBAL_POINTER=true
+    SWITCH_HINT='Pinned ARIS. From the project root, preview with `python3 ../new-project-jc-aris/scripts/switch_aris_version.py --project "$PWD"`. Optionally select `--commit <sha>` and add `--apply` after review.'
+fi
 MANIFEST_PATH="$PROJECT_ARIS_DIR/$MANIFEST_NAME"
 MANIFEST_PREV="$PROJECT_ARIS_DIR/$MANIFEST_PREV_NAME"
 LEAF_AGENT_MANIFEST_PATH="$PROJECT_ARIS_DIR/$LEAF_AGENT_MANIFEST_NAME"
@@ -909,7 +918,7 @@ compute_plan() {
                 fi
             else
                 # symlink exists but points elsewhere
-                if $in_manifest; then
+                if $in_manifest && [[ -z "$SWITCH_HINT" ]]; then
                     # managed symlink with stale target — can update with --replace-link or auto if safely inside repo
                     echo "UPDATE_TARGET|$kind|$name|$current_target" >> "$out"
                 else
@@ -1479,7 +1488,11 @@ update_claude_doc() {
     [[ -f "$DOC_FILE" ]] || { log "  (skip CLAUDE.md: file not present)"; return 0; }
     if $NO_DOC; then return 0; fi
 
-    local original new_block tmp
+    local original new_block tmp update_hint="$SWITCH_HINT" pointer_flag=""
+    if [[ -z "$update_hint" ]]; then
+        $NO_GLOBAL_POINTER && pointer_flag=" --no-global-pointer"
+        update_hint="Update with: \`bash $ARIS_REPO/tools/install_aris.sh$pointer_flag\`  (re-runnable; reconciles new/removed skills)."
+    fi
     original="$(cat "$DOC_FILE")"
     # Build new block
     local count; count="$(wc -l < "$installed_names_file" | tr -d ' ')"
@@ -1489,7 +1502,7 @@ ARIS skills installed in this project: $count entries.
 Manifest: \`$ARIS_DIR_NAME/$MANIFEST_NAME\` (lists every skill ARIS installed and its upstream target).
 For ARIS workflows, prefer the project-local skills under \`$SKILLS_REL/\` over global skills.
 Do not modify or delete files inside any skill that is a symlink (symlinks point into \`$ARIS_REPO\`).
-Update with: \`bash $ARIS_REPO/tools/install_aris.sh\`  (re-runnable; reconciles new/removed skills).
+$update_hint
 $BLOCK_END"
 
     # Compute new content
@@ -1596,7 +1609,9 @@ log "  Action:     $ACTION$($DRY_RUN && echo ' (dry-run)')"
 log ""
 
 check_no_symlinked_parents
-acquire_lock
+if ! $DRY_RUN; then
+    acquire_lock
+fi
 
 if [[ "$ACTION" == "uninstall" ]]; then
     do_uninstall
@@ -1617,6 +1632,10 @@ fi
 # If --reconcile but no manifest, fail
 if [[ "$ACTION" == "reconcile" && ! -f "$MANIFEST_PATH" ]]; then
     die "--reconcile requires existing manifest; none found at $MANIFEST_PATH"
+fi
+if [[ -n "$SWITCH_HINT" && -f "$MANIFEST_PATH" ]]; then
+    same_path "$(manifest_header "$MANIFEST_PATH" repo_root)" "$ARIS_REPO" || \
+        die "CONFLICT: refusing to change the pinned source during reconcile. $SWITCH_HINT"
 fi
 
 # Build inventories
@@ -1646,6 +1665,9 @@ log "Selection: $N_SELECTED of $N_UPSTREAM upstream skills"
 PLAN_FILE="$(mktemp -t aris-plan.XXXX)"
 compute_plan "$SELECTED_UPSTREAM" "$MANIFEST_DATA" "$PLAN_FILE" "$INSTALLED_REPO_ROOT"
 print_plan "$PLAN_FILE"
+if $DRY_RUN && $NO_GLOBAL_POINTER; then
+    log "  Global pointer unchanged: $GLOBAL_POINTER"
+fi
 
 # Conflict resolution
 N_CONFLICT=$(grep -c '^CONFLICT|' "$PLAN_FILE" || true)
@@ -1693,6 +1715,7 @@ if $DRY_RUN; then
     sync_agent_profiles "$SELECTED_FILE"
     log ""
     log "(dry-run) no changes made"
+    rm -f "$UPSTREAM_FILE" "$MANIFEST_DATA" "$PLAN_FILE" "$SELECTED_FILE" "$SELECTED_UPSTREAM" "$DECLINED_CANDIDATES"
     exit 0
 fi
 
