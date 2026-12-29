@@ -153,6 +153,8 @@ def build_argv(opts: dict[str, Any], log_path: str, thread_id: str | None) -> li
     # 用单条 NDJSON stdin 传入提示，长文本不进入 argv；CLI 读到 EOF 后完成本轮退出。
     argv = [
         AGY_BIN,
+        "--settings",
+        json.dumps({"useG1Credits": os.environ.get("ARIS_AGY_USE_G1_CREDITS") == "true"}, separators=(",", ":")),
         "--input-format",
         "stream-json",
         "--output-format",

@@ -72,6 +72,7 @@ claude mcp add antigravity -s user -- python3 /absolute/path/to/aris/mcp-servers
 | 环境变量 | 默认值 |
 |---|---|
 | `AGY_BIN` | `agy` |
+| `ARIS_AGY_USE_G1_CREDITS` | 默认关闭。首轮与续接均传 `--settings '{"useG1Credits":false}'`。只有在服务环境中显式设置为 `true` 并重启服务后才允许消耗额外 AI Credits。 |
 | `AGY_EXEC_MODEL` | `gemini-4-neon-high` |
 | `AGY_EXEC_EFFORT` | `high` |
 | `AGY_EXEC_TIMEOUT_SEC` | `3600` |

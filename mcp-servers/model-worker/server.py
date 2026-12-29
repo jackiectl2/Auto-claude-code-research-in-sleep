@@ -210,6 +210,8 @@ def build_argv(
     if backend == "antigravity":
         argv = [
             os.environ.get("AGY_BIN", "agy"),
+            "--settings",
+            json.dumps({"useG1Credits": os.environ.get("ARIS_AGY_USE_G1_CREDITS") == "true"}, separators=(",", ":")),
             "--input-format",
             "stream-json",
             "--output-format",

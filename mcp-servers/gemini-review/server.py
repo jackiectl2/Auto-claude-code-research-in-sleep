@@ -1196,6 +1196,8 @@ def run_agy_cli_review(
             bin_path,
             "--log-file",
             str(agy_log_path),
+            "--settings",
+            json.dumps({"useG1Credits": os.environ.get("ARIS_AGY_USE_G1_CREDITS") == "true"}, separators=(",", ":")),
             "--print",
             effective_prompt,
             "--print-timeout",

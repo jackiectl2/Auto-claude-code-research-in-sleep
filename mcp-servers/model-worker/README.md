@@ -56,6 +56,11 @@ it read provider authentication fields from `~/.claude/settings.json` (override
 with `MODEL_WORKER_CLAUDE_SETTINGS`). Bare mode does not load OAuth/keychain login.
 Credentials are passed only to the Claude child, never saved in thread records.
 
+Antigravity starts and replies explicitly pass `--settings '{"useG1Credits":false}'`.
+To allow overages for this server, set `ARIS_AGY_USE_G1_CREDITS=true` in its
+launch environment and restart it. Only the exact value `true` opts in.
+This override leaves other backends and saved CLI settings unchanged.
+
 ## Call and revise
 
 Call `worker`:

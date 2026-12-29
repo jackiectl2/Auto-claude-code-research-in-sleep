@@ -49,6 +49,7 @@ is enough for API mode without exporting the variable in every shell.
 
 - `GEMINI_BIN`: Gemini CLI path, defaults to `gemini`
 - `AGY_BIN`: Antigravity CLI path, defaults to `agy`
+- `ARIS_AGY_USE_G1_CREDITS` defaults to off. Every `agy` review passes an explicit `useG1Credits` setting. Only the literal `true` in the server environment enables overages. Restart the server after changing it. This setting has no effect on API or Gemini CLI calls.
 - `GEMINI_REVIEW_MODEL`: optional reviewer model override used by API/Gemini CLI backends; `agy` model selection is controlled by Antigravity settings, so the bridge reports the actual model recovered from the current log/transcript and records any requested model as provenance only
 - `GEMINI_REVIEW_API_MODEL`: API-only default when `GEMINI_REVIEW_MODEL` is unset, defaults to `gemini-3.8-flash`
 - `GEMINI_REVIEW_SYSTEM`: optional default system prompt
