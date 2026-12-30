@@ -7,15 +7,15 @@ reviewer services remain separate.
 
 | Backend | CLI | Example model | Example effort |
 |---|---|---|---|
-| `antigravity` | `agy` | `gemini-4-neon-xhigh` | `xhigh` |
+| `antigravity` | `agy` | `gemini-4-neon-high` | `high` |
 | `grok` | `grok` | `grok-4.7` | `xhigh` |
 | `claude-code` | `claude` | `deepseek/deepseek-flash[1m]` | `max` |
 
-The Gemini paper writer defaults to `gemini-4-neon-xhigh` with `xhigh` for
-drafting and substantive revisions. Pass the model explicitly to the worker.
-Omitting `effort` selects `xhigh` for this model on Antigravity and for Grok,
-or `high` for other Antigravity models and Claude Code. The worker saves the
-chosen value for replies. Use a model supported by your own account
+The Gemini paper writer defaults to `gemini-4-neon-high` with `high` for
+drafting and substantive revisions. Pass both values explicitly to the worker.
+If omitted, effort defaults to `high` for Antigravity and Claude Code, with
+`xhigh` retained for an explicitly selected Neon XHigh model and for Grok.
+The worker saves the chosen value for replies. Use a model supported by your own account
 and CLI. Backend names identify the
 execution channel: Claude Code can run DeepSeek, and Antigravity can run models
 other than Gemini. A failed request is reported without an automatic retry or
@@ -68,8 +68,8 @@ Call `worker`:
 ```json
 {
   "backend": "antigravity",
-  "model": "gemini-4-neon-xhigh",
-  "effort": "xhigh",
+  "model": "gemini-4-neon-high",
+  "effort": "high",
   "cwd": "/absolute/path/to/your/project/paper",
   "prompt": "Read FACTS.md and writing-principles.md. Write the related-work section in sections/related-work.tex, connecting the papers around our research question. Preserve the supplied formulas, assumptions and citations. Report the changed file path.",
   "timeout_sec": 600
@@ -120,7 +120,7 @@ and tool calls. `tools/list` does not call a model.
 The skill packs support an optional external writer independently of the reviewer, configured through flags or natural-language preferences:
 
 ```text
-/paper-writing "PAPER_PLAN.md" — writer: antigravity, writer-model: gemini-4-neon-xhigh, writer-effort: xhigh
+/paper-writing "PAPER_PLAN.md" — writer: antigravity, writer-model: gemini-4-neon-high, writer-effort: high
 ```
 
 When an external writer is configured, the main executor reads the source material, prepares the narrative spine and factual brief, and passes the workspace, target files, and writing guidance to `worker`. The writer drafts the substantive prose, and the executor saves the returned `threadId` so `worker_reply` continues the same session. The executor then checks technical accuracy, formulas, citations, and compilation against that brief while preserving good wording, sending targeted revisions through `worker_reply`. Without an external writer, the main executor writes directly.

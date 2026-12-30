@@ -224,9 +224,23 @@ class ModelWorkerTests(unittest.TestCase):
                 )
 
     def test_neon_writer_default_survives_substantive_revision(self):
+        model = "gemini-4-neon-high"
+        for tree in ("skills", "skills/skills-codex"):
+            pack = REPO / tree
+            for doc in ("paper-writing/SKILL.md", "shared-references/writing-principles.md"):
+                with self.subTest(tree=tree, doc=doc):
+                    guide = (pack / doc).read_text()
+                    self.assertIn(f"writer-model: {model}, writer-effort: high", guide)
+                    self.assertNotIn("gemini-4-neon-xhigh", guide)
+        self.check_neon_revision(model, "high")
+
+    def test_explicit_neon_xhigh_writer_keeps_its_effort(self):
+        self.check_neon_revision("gemini-4-neon-xhigh", "xhigh")
+
+    def check_neon_revision(self, model, effort):
         bridge = self.bridge()
         first = bridge.call(
-            "worker", self.args("antigravity", model="gemini-4-neon-xhigh")
+            "worker", self.args("antigravity", model=model)
         )["result"]
         self.assertFalse(first.get("isError"), first)
         tid = first["structuredContent"]["threadId"]
@@ -234,9 +248,9 @@ class ModelWorkerTests(unittest.TestCase):
         self.assertFalse(second.get("isError"), second)
         for event in (first, second):
             data = event["structuredContent"]
-            self.assertEqual(data["requestedModel"], "gemini-4-neon-xhigh")
-            self.assertEqual(data["requestedEffort"], "xhigh")
-            self.assertEqual(data["effort"], "xhigh")
+            self.assertEqual(data["requestedModel"], model)
+            self.assertEqual(data["requestedEffort"], effort)
+            self.assertEqual(data["effort"], effort)
 
     def test_invalid_arguments_do_not_launch_cli(self):
         bridge = self.bridge()
