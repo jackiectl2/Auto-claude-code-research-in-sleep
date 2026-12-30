@@ -36,6 +36,7 @@ Each phase builds on the previous one's output. The final deliverables are a val
 
 ## Constants
 
+- **AUTO_DEPLOY = true** — Forward to `/idea-creator` for pilot authorization, independently of `AUTO_PROCEED`.
 - **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot; if longer, redesign only if the diagnostic remains informative or flag "needs manual pilot".
 - **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not guaranteed Slurm runtime; stop a pilot that actually exceeds it and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Use one or two GPUs as the target model and pilot question require; do not default to one solely to conserve resources.
@@ -48,6 +49,7 @@ Each phase builds on the previous one's output. The final deliverables are a val
 - **COMPACT = false** — When `true`, generate compact summary files for short-context models and session recovery. Writes `idea-stage/IDEA_CANDIDATES.md` (top 3-5 ideas only) at the end of this workflow. Downstream skills read this instead of the full `idea-stage/IDEA_REPORT.md`.
 - **RENDER_HTML = true** — When `true` (default), auto-render `idea-stage/IDEA_REPORT.md` to HTML at workflow end via `/render-html`. Uses `--no-review` (the source MD already went through novelty + cross-model review during Phase 3). Set `false` to skip, or pass `— render html: false`.
 - **REF_PAPER = false** — Reference paper to base ideas on. Accepts: local PDF path, arXiv URL, or any paper URL. When set, the paper is summarized first (`idea-stage/REF_PAPER_SUMMARY.md`), then idea generation uses it as context. Combine with `base repo` for "improve this paper with this codebase" workflows.
+- **BASE_REPO = false** — Optional local path or URL for the official/reproducible baseline codebase. When set, inspect its real task-relevant execution chain before generating ideas (prioritize official code, task match, eval protocol, and reproducibility — not GitHub stars). Fallbacks: theory papers (definitions/theorems/proof deps), no-repo (note unverified implementation), giant repos (single execution chain), remote-only URL (never fabricate file paths).
 - **RESUMABLE = true** — Record stage evidence under `.aris/runs/<run_id>.json` and require a deterministic evidence gate before declaring the final report complete.
 
 > 💡 These are defaults. Override by telling the skill, e.g., `/idea-discovery "topic" — ref paper: https://arxiv.org/abs/2406.04329` or `/idea-discovery "topic" — compact: true`.
@@ -89,7 +91,9 @@ helper chain used by `/research-pipeline`: `.aris/tools/` → `tools/` →
 `$ARIS_REPO/tools/` → `~/.aris/repo/tools/`. If either helper is unavailable,
 the final report is `BLOCKED`; do not silently continue without a state record.
 
-For a new run, derive `<run_id>` from the direction slug and date, then start
+The workflow state ID is separate from the frozen project discovery RUN. Keep the same project RUN, candidate ledger and pilot costs across nested calls and resume.
+
+For a new run, derive `<run_id>` from the direction slug and date (append `-w1` when invoked by `/research-pipeline` so child phases never collide with the parent run state), then start
 this ordered state record with `--executor <actual-Claude-model>` (for example,
 `claude-sonnet-4.5`):
 
@@ -224,6 +228,8 @@ Phase 1 and Phase 2 will use `idea-stage/REF_PAPER_SUMMARY.md` as additional con
 
 ### Phase 1: Literature Survey
 
+`/research-lit` resolves explicit source selection. Gemini as a literature source is independent of the synthesis and generation choices in `.aris/discovery.json`. On a selected Gemini failure, follow the project's pause and notification rules, preserving any running Codex work.
+
 Invoke `/research-lit` to map the research landscape. First resolve `.aris/gemini-search.json` through the installed ARIS helper. The default `off` omits Gemini and uses the other literature sources. If Gemini is enabled, include it unless the user already supplied an explicit `— sources:` directive:
 
 ```
@@ -238,11 +244,9 @@ Invoke `/research-lit` to map the research landscape. First resolve `.aris/gemin
 
 `— composed: idea-stage/IDEA_REPORT.md` puts `/research-lit` in composed mode (see *Output hygiene* above): it returns the landscape for folding into the report instead of writing a standalone landscape file. The report doesn't exist yet at Phase 1 — the directive names the *forthcoming* canonical doc, and `/idea-creator` creates it in Phase 2.
 
-If no Gemini route (`agy` or `gemini-cli`) is available, or the project switch is `off`, `/research-lit` skips an enabled Gemini source gracefully with a warning. Explicit `— sources:` remains under user control; the project setting `off` still prevents a Gemini call.
-
 **What this does:**
 - Search arXiv, Google Scholar, Semantic Scholar for recent papers
-- Plus Gemini-driven broad discovery (sub-problem decomposition, naming variants, alias coverage) through Antigravity CLI (`agy`) or Gemini CLI when the project switch enables it
+- Plus Gemini-driven broad discovery (sub-problem decomposition, naming variants, alias coverage) via the configured route when selected
 - Build a landscape map: sub-directions, approaches, open problems
 - Identify structural gaps and recurring limitations
 - Output a literature summary (saved to working notes)
@@ -271,7 +275,7 @@ then end the turn.
 Invoke `/idea-creator` with the landscape context (and `idea-stage/REF_PAPER_SUMMARY.md` if available):
 
 ```
-/idea-creator "$ARGUMENTS" — composed: idea-stage/IDEA_REPORT.md
+/idea-creator "$ARGUMENTS" — base repo: $BASE_REPO, auto deploy: $AUTO_DEPLOY, composed: idea-stage/IDEA_REPORT.md
 ```
 
 `/idea-creator` owns `idea-stage/IDEA_REPORT.md` as the canonical deliverable; the `— composed:` directive tells it to fold the survey/novelty findings in rather than emitting `LIT_LANDSCAPE.md` / `RESEARCH_REVIEW.md` / `MANIFEST.md` alongside.
@@ -279,11 +283,11 @@ Invoke `/idea-creator` with the landscape context (and `idea-stage/REF_PAPER_SUM
 **What this does:**
 - If `idea-stage/REF_PAPER_SUMMARY.md` exists, include it as context — ideas should build on, improve, or extend the reference paper
 - Let `/idea-creator` use the selected pipeline effort for candidate volume. For project Codex generation, run `--profile brainstorm_primary` and `--profile brainstorm_secondary` independently in parallel on the same input.
-- If Codex ranks the candidates, start a fresh blind session with `--profile triage`.
-- Filter by feasibility, compute cost, quick novelty search
-- Deep validate top ideas (full novelty check + devil's advocate)
+- Deduplicate and check objective feasibility. Annotate related work without eliminating candidates on a quick search.
+- Rank all feasible candidates independently before deep novelty checks. If Codex ranks the candidates, start a fresh blind session with `--profile triage`.
+- Verify novelty on the provisional pilot selection and any replacements. Retain each receipt.
 - Run parallel pilot experiments on available GPUs for the selected effort range
-- Rank by empirical signal
+- Re-rank by empirical evidence and diagnostic value, retaining inconclusive pilots
 - Output `idea-stage/IDEA_REPORT.md`
 
 **🚦 Checkpoint:** Present `idea-stage/IDEA_REPORT.md` ranked ideas to the user.
@@ -296,7 +300,7 @@ continue immediately in the same turn, without a question:
 
 1. [Idea 1] — Pilot: POSITIVE (+X%)
 2. [Idea 2] — Pilot: WEAK POSITIVE (+Y%)
-3. [Idea 3] — Pilot: NEGATIVE, eliminated
+3. [Idea 3] — Pilot: NEGATIVE / UNCERTAIN — retained with diagnostic note (not auto-eliminated if informative or underpowered)
 
 AUTO_PROCEED: selected [top-ranked idea(s)]. Continuing to Phase 3.
 ```
@@ -318,7 +322,7 @@ then end the turn.
 
 ### Phase 3: Deep Novelty Verification
 
-For each top idea (positive pilot signal), run a thorough novelty check:
+For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check. **Reuse a valid pre-pilot novelty receipt** when the core mechanism, primary claim, closest prior work, and method identity are unchanged and it satisfies the required reviewer route and evidence gate. Link the actual verdict and trace. Re-run only for changed inputs or a missing or invalid receipt:
 
 ```
 /novelty-check "[top idea 1 description]"
@@ -452,7 +456,7 @@ Write `idea-stage/IDEA_CANDIDATES.md` — a lean summary of the top 3-5 survivin
 |---|------|-------------|---------|---------------|--------|
 | 1 | [title] | +X% | Confirmed | X/10 | RECOMMENDED |
 | 2 | [title] | +Y% | Confirmed | X/10 | BACKUP |
-| 3 | [title] | Negative | — | — | ELIMINATED |
+| 3 | [title] | Negative / Uncertain | — | — | DIAGNOSTIC / DEFERRED |
 
 ## Active Idea: #1 — [title]
 - Hypothesis: [one sentence]
@@ -504,9 +508,7 @@ each emit its own overlapping file. Concretely, for this workflow:
    files under `idea-stage/`; the report **links** to them, it does not copy them.
 4. **No `MANIFEST.md`** for a handful of files — only above the 15-artifact threshold in
    [`output-manifest.md`](../shared-references/output-manifest.md).
-5. **Pilot scratch is disposable:** keep the pilot script (reusable) + one results file
-   (`pilot_results.jsonl` or a small summary). Delete launcher logs, smoke files, and
-   redundant `*_summary.json` once the numbers are in the report.
+5. **Preserve primary evidence.** Keep pilot scripts, raw results, the tracker and any logs, approval records or receipts needed for M1 reuse, verification or recovery. Remove only redundant scratch.
 6. **Cross-model review traces belong in `.aris/traces/…`** (the audit trail); do not
    ALSO keep a human-facing copy under `idea-stage/` — cite the trace path from the report.
 7. **Before finishing,** the `idea-stage/` top level should be roughly: `IDEA_REPORT.md`
@@ -533,7 +535,7 @@ Skip this step if `RENDER_HTML = false`.
 
 - **Don't skip phases.** Each phase filters and validates — skipping leads to wasted effort later.
 - **Checkpoint between phases.** Briefly summarize what was found. With `AUTO_PROCEED=true`, state the selected next action and keep executing in the same turn; with `false`, ask and end the turn.
-- **Let pilots kill, not vibes.** A cheap pilot that says no beats a month of implementation that says no — but the kill needs empirical signal or a named published paper, not taste. Talking yourself out of ideas on paper is how pipelines end up with nothing to run.
+- **Use diagnostic evidence.** Require adequate testing or a demonstrated prior-work collision before rejecting an idea. A high-variance single-seed drop or an undersized proxy leaves the target hypothesis open.
 - **Empirical signal > theoretical appeal.** An idea with a positive pilot outranks a "sounds great" idea without evidence.
 - **Document everything — inside the one report, not in scattered files.** Dead ends and eliminated ideas are valuable, so record them as sections of `idea-stage/IDEA_REPORT.md` (see *Output hygiene* above). Do not spawn a separate `.md` per phase.
 - **Be honest with the reviewer.** Include negative results and failed pilots in the review prompt.

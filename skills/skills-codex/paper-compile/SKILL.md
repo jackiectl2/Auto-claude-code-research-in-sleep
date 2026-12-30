@@ -151,7 +151,7 @@ grep -c "Citation.*undefined" compile.log
 
 ### Step 6: Page Count Verification
 
-**CRITICAL**: Verify paper fits within MAX_PAGES.
+**CRITICAL**: Check the official limits for the current venue, track and stage first. They supersede the examples below. Check the rendered PDF against the project's figure plan. Apply the four-group rule only when the project requires it and the official separate main-text limit is at least 7 pages. Count independent main-text figure numbers, excluding flowcharts, tables, manual placeholders and supplementary or appendix figures. Never infer that threshold from a total-only limit or the current PDF length.
 
 **For ML conferences (ICLR/NeurIPS/ICML/CVPR/ACL/AAAI):** Main body = first page through end of Conclusion section (not necessarily §5 — could be §6, §7, or §8 depending on structure). References and appendix are NOT counted.
 
@@ -204,10 +204,11 @@ This prevents confusion from leftover files when section structure changes (e.g.
 For conference submission, additional checks:
 
 - [ ] **Anonymous**: no author names, affiliations, or self-citations that reveal identity
-- [ ] **Page limit**: main body within MAX_PAGES (to end of Conclusion)
-- [ ] **Font embedding**: all fonts embedded in PDF
+- [ ] **Page limit**: within the verified official allowance for every applicable counting scope
+- [ ] **Font embedding**: all fonts embedded in PDF (inspect the `emb` column explicitly — `sub=yes`/`uni=yes` hides `emb=no` under naive `grep -v yes` — and flag any `Type 3` bitmap fonts; propagate `pdffonts` failure)
   ```bash
-  pdffonts main.pdf | grep -v "yes"  # should return nothing (or only header)
+  out="$(pdffonts main.pdf)" || exit 1
+  printf '%s\n' "$out" | awk 'NR>2 && (tolower($0) ~ /type 3/ || $(NF-4) == "no") {print; bad=1} END {exit bad}' || exit 1
   ```
 - [ ] **No supplementary mixed in**: appendix clearly after `\newpage\appendix`
 - [ ] **File size**: reasonable (< 50MB for most venues, < 10MB preferred)

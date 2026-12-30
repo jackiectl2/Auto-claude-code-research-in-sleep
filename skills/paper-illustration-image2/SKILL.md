@@ -17,6 +17,11 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, mcp__codex-ima
 > unavailable selections are `REVIEW_UNAVAILABLE`. Classify acceptance from actual
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
 > to reviewer-bearing children. Generation workers are unchanged.
+> For a project with `CODEX-PARALLEL-REVIEW.md`, use its launcher for direct
+> `codex exec` reviews with `--profile paper` (personal default `gpt-6-sol` +
+> `xhigh`). Preserve the selected pair. On model, login or quota failure,
+> save the partial work, report the failure and pause. Do not substitute a
+> different reviewer, reduce effort or mark the review complete.
 
 
 Generate publication-quality paper figures using **Claude as the planner/reviewer**
@@ -189,6 +194,8 @@ and a **local Codex app-server MCP bridge** as the raster renderer.
 | **Conceptual figures** | Good | Comparison diagrams, taxonomy trees |
 
 **Not for:** Statistical plots (use `/paper-figure`), deterministic vector topology figures (prefer `/figure-spec`), photo-realistic scenes, or experimental sample/reconstruction/result panels. Render the latter from actual outputs with the project's native renderer or `3D-EXPERIMENT-FIGURES.md` workflow; do not invent result pixels.
+
+**Concepts only.** Preserve manual placeholders. For mixed figures, leave real panels out of the generative pass. Compose the original assets separately with a reproducible layout. Check every label, equation, value and arrow against verified sources. Never use image generation to supply facts, restore missing experimental pixels or retouch evidence. Check the venue’s illustration rules and existing authorization before sending inputs or spending quota. A renderer preference alone does not grant upload, billing or service access. Preserve partial work and pause on model, login or quota failure.
 
 ## Workflow: MUST EXECUTE ALL STEPS
 

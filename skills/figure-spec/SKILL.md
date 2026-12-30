@@ -17,6 +17,11 @@ allowed-tools: Bash(*), Read, Write, Edit, mcp__antigravity__antigravity, mcp__a
 > unavailable selections are `REVIEW_UNAVAILABLE`. Classify acceptance from actual
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
 > to reviewer-bearing children. Generation workers are unchanged.
+> For a project with `CODEX-PARALLEL-REVIEW.md`, use its launcher for direct
+> `codex exec` reviews with `--profile paper` (personal default `gpt-6-sol` +
+> `xhigh`). Preserve the selected pair. On model, login or quota failure,
+> save the partial work, report the failure and pause. Do not substitute a
+> different reviewer, reduce effort or mark the review complete.
 
 
 Generate publication-quality **architecture diagrams**, **workflow pipelines**, **audit cascades**, and **system topology** figures as editable SVG vector graphics using a deterministic JSON → SVG renderer.
@@ -33,8 +38,8 @@ Generate publication-quality **architecture diagrams**, **workflow pipelines**, 
 
 **Do NOT use for:**
 - Data plots (bar/line/scatter) — use `/paper-figure`
-- Natural/qualitative illustrations — use `/paper-illustration`
-- Quick state-machine / flowchart — use `/mermaid-diagram` (lighter syntax)
+- Experimental evidence, photos or qualitative grids. Have `/paper-figure` assemble these from the actual source assets. Real 3D outputs follow the project's `3D-EXPERIMENT-FIGURES.md` when present.
+- Natural-style conceptual artwork specifically assigned to `/paper-illustration` or `/paper-illustration-image2`
 
 ## Core Properties
 
@@ -92,9 +97,12 @@ Invoke:
 
 ```bash
 python3 "$FIGURE_RENDERER" render <spec.json> --output <out.svg>
+python3 "$FIGURE_RENDERER" render-html <arch.html> --pdf <out.pdf> --png <out.png> --width-px 960 --height-px 420
 python3 "$FIGURE_RENDERER" validate <spec.json>
 python3 "$FIGURE_RENDERER" schema
 ```
+
+For offline HTML/CSS+SVG vector architecture figures (`illustration: html`), see [`references/html-illustration.md`](references/html-illustration.md).
 
 ## Workflow
 
@@ -106,6 +114,10 @@ From `$ARGUMENTS` (description or path to `PAPER_PLAN.md` / `NARRATIVE_REPORT.md
 - **Relationships**: how do they connect? (uses, produces, calls, verifies, chains)
 - **Grouping**: do entities cluster into named regions?
 - **Hierarchy vs network**: stacked layers, left-to-right flow, or central hub?
+
+Use the mode already resolved by `/paper-writing` or `/paper-figure`. Keep manual reservations intact. Verify labels, numbers, equations and arrow directions against the source material. Never derive facts or experimental pixels from an AI illustration.
+
+**HTML branch (`illustration: html`).** Follow the [offline HTML guide](references/html-illustration.md) in place of Steps 2–3. Save the editable HTML with local assets. Use `figure_renderer.py render-html` to generate PDF and PNG, then inspect the actual renders in Step 4. If Playwright or Chromium/Chrome is unavailable, preserve the HTML and report `pdf_verified: false`. Do not silently switch to JSON or another renderer.
 
 ### Step 2: Draft the FigureSpec JSON
 
@@ -168,18 +180,18 @@ If validation fails, inspect the error (missing field, duplicate ID, overlap war
 
 ### Step 4: Visual Review
 
-Open the SVG/PDF and check:
+Open the actual SVG, PDF or PNG. For PDFs inspect `pdffonts` for unintended font fallback, `emb=no` or Type 3. Fix and recheck any problems. A failed check leaves the output unverified.
 - **No overlaps**: nodes don't collide with each other or group boundaries
 - **Readability**: font sizes are consistent, labels aren't clipped
 - **Edge clarity**: arrows hit nodes at clean angles, labels near edges are legible
 - **Group alignment**: background rectangles frame their members cleanly
 - **Color distinction**: categories are visually distinct in both color and grayscale
 
-If issues found, edit the JSON spec (never the generated SVG) and re-render.
+Correct the JSON spec or HTML source and re-render after any change.
 
 ### Step 5: Iterate with Codex Review (Optional, for High-Stakes Figures)
 
-For paper architecture figures, invoke cross-model review:
+For paper architecture figures, use a fresh review session. A same-family review remains provisional.
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
@@ -188,10 +200,10 @@ codex exec:
   model: gpt-6-sol
   config: {"model_reasoning_effort": "xhigh"}
   prompt: |
-    Review this SVG figure for a technical paper (architecture / workflow diagram).
+    Inspect the rendered figure for a technical paper (architecture / workflow diagram).
 
-    Spec file: /path/to/spec.json
-    Rendered: /path/to/fig.svg
+    Source: [JSON or HTML path]
+    Rendered: [actual PDF/PNG paths]
 
     Evaluate:
     1. Clarity (C): can a reader understand the system from this figure alone?
@@ -260,15 +272,13 @@ Three-stage horizontal cascade with inputs feeding in from top, outputs exiting 
 
 ## Output Contract
 
-- SVG file in `figures/` (vector, editable, hand-tweakable)
-- Source FigureSpec JSON saved in `figures/specs/` for reproducibility
-- PDF version via `rsvg-convert` for LaTeX inclusion
+- `figurespec` produces editable SVG in `figures/`, source JSON in `figures/specs/` and a PDF via `rsvg-convert` for LaTeX.
+- `html` preserves the local HTML/CSS+SVG and assets alongside the rendered PDF and preview PNG. Record rendering and visual verification separately.
 
 ## Integration with Other Skills
 
-- **`/paper-writing`** (Workflow 3): when `illustration: figurespec` (default for architecture figures), this skill handles Phase 2b
-- **`/paper-figure`**: handles data plots; they complement each other (data + architecture = complete figure set)
-- **`/paper-illustration`**: fallback for figures that need natural/qualitative style (method illustrations with photos, qualitative result grids)
+- `/paper-writing` Phase 2b and standalone `/paper-figure` route `figurespec` and `html` diagrams here. Their explicit invocation and project preferences take precedence over the native JSON default.
+- `/paper-illustration` and `/paper-illustration-image2` are separate concept-only options. Never route experimental grids to an image generator.
 - **`/mermaid-diagram`**: lighter alternative for simple flowcharts
 
 ## Review Tracing

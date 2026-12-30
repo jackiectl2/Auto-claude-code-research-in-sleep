@@ -18,6 +18,11 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, mcp_
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
 > to reviewer-bearing children. Writer selection is separate; follow the
 > writing-worker guidance below when drafting or revising prose.
+> For a project with `CODEX-PARALLEL-REVIEW.md`, use its launcher for direct
+> `codex exec` reviews with `--profile paper` (personal default `gpt-6-sol` +
+> `xhigh`). Preserve the selected pair. On model, login or quota failure,
+> save the partial work, report the failure and pause. Do not substitute a
+> different reviewer, reduce effort or mark the review complete.
 
 
 Draft a LaTeX paper based on: **$ARGUMENTS**
@@ -234,8 +239,9 @@ Before drafting the front matter, re-read the one-sentence contribution from `PA
 - Use the 5-part flow from `../shared-references/writing-principles.md`: what, why hard, how, evidence, strongest result
 - Must be self-contained (understandable without reading the paper)
 - Start with the paper's specific contribution, not generic field-level background
-- Include one concrete quantitative result
-- 150-250 words (check venue limit)
+- Include a concrete verified quantitative result where supported, or a precise theoretical finding and its conditions
+- 120–180 words by default. The current venue and track’s length, structure and format requirements take precedence.
+- Lead with decisive contribution, evidence, and scope (flexible structure per `../shared-references/writing-principles.md`)
 - No citations, no undefined acronyms
 - No `\begin{abstract}` — that's in main.tex
 

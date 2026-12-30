@@ -16,13 +16,18 @@ description: "Draft LaTeX paper section by section from an outline. Use when use
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
 > to reviewer-bearing children. Writer selection is separate; follow the
 > writing-worker guidance below when drafting or revising prose.
+> For a project with `CODEX-PARALLEL-REVIEW.md`, use its launcher for direct
+> `codex exec` reviews with `--profile paper` (personal default `gpt-6-sol` +
+> `xhigh`). Preserve the selected pair. On model, login or quota failure,
+> save the partial work, report the failure and pause. Do not substitute a
+> different reviewer, reduce effort or mark the review complete.
 
 
 Draft a LaTeX paper based on: **$ARGUMENTS**
 
 ## Constants
 
-- **REVIEWER_MODEL = `gpt-6-sol`** — Model used via a secondary Codex agent for section review. For `backend=codex`, use an OpenAI model.
+- **REVIEWER_MODEL = `gpt-6-sol`** — Model used via the Codex CLI for section review. For `backend=codex`, use an OpenAI model.
 - **TARGET_VENUE = `ICLR`** — Default venue. Supported: `ICLR`, `NeurIPS`, `ICML`, `CVPR` (also ICCV/ECCV), `ACL` (also EMNLP/NAACL), `AAAI`, `ACM` (ACM MM, SIGIR, KDD, CHI, etc.), `IEEE_JOURNAL` (IEEE Transactions / Letters, e.g., T-PAMI, JSAC, TWC, TCOM, TSP, TIP), `IEEE_CONF` (IEEE conferences, e.g., ICC, GLOBECOM, INFOCOM, ICASSP). Determines style file and formatting.
 - **ANONYMOUS = true** — If true, use anonymous author block. Set `false` for camera-ready. Note: most IEEE venues do NOT use anonymous submission — set `false` for IEEE.
 - **MAX_PAGES = 9** — Main body page limit. For ML conferences: counts from first page to end of Conclusion section, references and appendix NOT counted. **For IEEE venues: references ARE counted toward the page limit.** Typical limits: IEEE journal = no strict limit (but 12-14 pages typical for Transactions, 4-5 for Letters), IEEE conference = 5-8 pages including references.
@@ -167,8 +172,9 @@ Before drafting the front matter, re-read the one-sentence contribution from `PA
 - Use the 5-part flow from `../shared-references/writing-principles.md`: what, why hard, how, evidence, strongest result
 - Must be self-contained (understandable without reading the paper)
 - Structure: problem → approach → key result → implication
-- Include one concrete quantitative result
-- 150-250 words (check venue limit)
+- Include a concrete verified quantitative result where supported, or a precise theoretical finding and its conditions
+- 120–180 words by default. The current venue and track’s length, structure and format requirements take precedence.
+- Lead with decisive contribution, evidence, and scope (flexible structure per `../shared-references/writing-principles.md`)
 - No citations, no undefined acronyms
 - No `\begin{abstract}` — that's in main.tex
 

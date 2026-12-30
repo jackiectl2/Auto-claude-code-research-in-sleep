@@ -4,12 +4,13 @@ Codex-native mirror and adaptation layer for the main ARIS `skills/` package.
 
 ## Scope
 
-- Base mirror coverage: all `88` mainline skills under `skills/`
-- Support directory: `shared-references/`, with all `30/30` mainline reference names mirrored
+- Base mirror coverage: all `85` mainline skills under `skills/`
+- Support directory: `shared-references/`, with all `32/32` mainline reference names mirrored
 - Default reviewer contract for reviewer-heavy skills:
   - round 1: `spawn_agent`
   - follow-up: `send_input`
-  - model: `gpt-6-astra`; deep reviews: `ultra`, regular reviews: `xhigh`
+  - New Project Skill pins research and paper reviews to `gpt-6-sol` + `xhigh`, subject to stage and explicit user overrides.
+  - Unpinned host model: `gpt-6-astra`; deep reviews: `ultra`, regular reviews: `xhigh`
   - base Codex self-review: `review_independence: same-family`,
     `acceptance_status: provisional`
   - other reviewers: select a backend in the full pack; acceptance depends on actual model identities, completed review scope, and the applicable gate

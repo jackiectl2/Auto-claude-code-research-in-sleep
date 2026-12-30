@@ -33,6 +33,7 @@ Reviewer overrides apply to Phase 4 and reviewer-bearing children. Phase 2
 brainstorming and native lens workers keep their existing generation model; do
 not pass a selected MCP reviewer model into a native generation call.
 
+- **AUTO_DEPLOY = true** — When false, wait for user approval before launching remote pilots unless explicitly requested.
 - **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot. If longer, redesign the diagnostic or flag "needs manual pilot".
 - **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not a guaranteed Slurm allocation; stop a pilot that actually runs longer and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Request one or two GPUs according to the target model's memory and measured parallel benefit; do not default to one solely to save time or GPUs.
@@ -51,6 +52,8 @@ For `antigravity`, pass each frozen shard to tools/research_gemini.py as
 described in GEMINI-RESEARCH.md. Use native workers for `native`. Preserve
 all receipts. On failure follow the project notice and fallback rules only.
 Skip the entire legacy provider selection block below.
+
+For discovery projects, a Gemini failure or quota limit pauses the affected workflow. Report it and wait for the user's explicit decision per GEMINI-RESEARCH.md. Preserve running Codex calls and completed outputs. No automatic retry, native substitution or paid fallback.
 
 **Legacy projects only (no .aris/discovery.json).** Before Phase 1.5, read `.aris/idea-creator.json` when present. Its `lens_generator`
 must be `native`, `gemini-2.5-flash`, `gemini-2.5-pro`, or `gemini-4-argon`; a missing file means `native`. Argon requires `paid_authorized: true` (legacy `argon_paid_authorized` also works). A 2.5 model requires verified free-tier use (`free_tier_verified: true`) or explicit paid authorization (`paid_authorized: true`). Reject an
@@ -196,7 +199,8 @@ Apply this fail-closed flow:
    continue producing the primary idea ranking.
 2. For a cached pack younger than 7 days, scan it immediately before Read. If
    clean, read the raw pack at once. Treat its gaps as search seeds, failed ideas
-   as a banlist, and top papers as known prior work; still run Phase 1 for the
+   conditionally (avoid repeating identical tested conditions; allow retry when
+   conditions change), and top papers as known prior work; still run Phase 1 for the
    last 3–6 months.
 3. On any scanner hit or scanner error, leave the raw pack untouched and skip
    wiki context for this run. Do not copy, quarantine, rebuild, rescan, or read
@@ -300,7 +304,9 @@ coverage receipt and deduped union enter Phase 3 together.
 
 ### Phase 2: Idea Generation (brainstorm with external LLM)
 
-Use the selected reviewer backend (see Reviewer Calling Convention) for divergent thinking.
+When `BASE_REPO` is available, read the task-relevant execution chain before brainstorming and prefer interventions in order: **config/eval fix → reuse existing module → minimal patch → new implementation only for verified gaps**. Use `query_pack.md` failure notes conditionally (same-condition vs. changed-condition retry), and treat `Research Taste` strictly as ranking/simplicity guidance — never weakening evidence checks, baseline fairness, or novelty facts.
+
+Use the selected generation route for divergent thinking. With project Codex profiles, use the exact launcher and shared input path from DISCOVERY.md and CODEX-PARALLEL-REVIEW.md for both parallel calls. The example paths below are for standalone use.
 
 For the `codex` backend, **do not inline the full landscape + gaps prompt**
 once it stops being tiny. Write the full brainstorming request to
@@ -324,7 +330,7 @@ Both calls generate candidates. Neither counts as cross-family acceptance.
 2. Independently use `brainstorm_secondary` (standalone default `gpt-6.3-astra` with `high`).
    Keep both thread IDs for tracing only. Do not share candidate outputs.
 
-Tag each candidate with its source thread, model and effort, then merge both sets the
+Tag each candidate with source thread and requested and reported model and effort. Mark unreported values unknown. Merge both sets the
 same way the lens shards merge: union, cluster near-identical ideas by
 hypothesis, and never drop a candidate for being "weak" — weakness is a
 Phase-4 verdict, not a merge step.
@@ -334,7 +340,7 @@ Report any missing call as incomplete coverage. Apply project quota rules.
 *For `manual` backend:* use `mcp__manual_review__review` with the same bundle
 contents. If the manual-review UI supports attachments, attach
 `idea-stage/codex_brainstorm_bundle.md`; otherwise paste the bundle contents
-inline. Save the returned `threadId` for Phase 4 follow-up.
+inline. Save the returned `threadId` for provenance only.
 
 Bundle contents:
 
@@ -348,6 +354,9 @@ Bundle contents:
 
     Key gaps identified:
     [write the Phase-1 gap summary into this bundle file]
+
+    Verified baseline codebase chain (include when BASE_REPO exists):
+    [entry point, key modules, reusable components, and known gaps — never fabricate paths]
 
     Generate the effort-selected number of concrete ideas (balanced example: 8-12). For each idea:
     1. One-sentence summary
@@ -422,11 +431,11 @@ the quality narrowing.
 
 **Discovery projects (.aris/discovery.json):** follow DISCOVERY.md and PILOT-POLICY.md instead of
 the default thread/ordering instructions below. Register the full pool.
-Use a fresh blind ranking session per selected ranker (Codex `triage`,
-Gemini subscription, or both independently). Use the assessment questions
+Use a fresh blind ranking session per selected ranker (project reviewer with
+`triage` for Codex, Gemini subscription, or both independently). Use the assessment questions
 below. Preview slots, verify novelty for the provisional set and replacements,
 then lock the eligible selection. Never resume a generation session to rank.
-Preserve review evidence and each ranker's original ballot.
+Preserve review evidence and each ranker's original ballot. Protect at least two eligible high-risk, high-upside pilot slots at every effort per PILOT-POLICY.md. Document shortfalls. Record novelty receipts with mechanism, claim, closest work, method, reviewer and evidence for Phase 3 of `/idea-discovery`.
 
 **Default without .aris/discovery.json:**
 
@@ -440,7 +449,7 @@ per-idea novelty search:
    Use the selected reviewer backend (see Reviewer Calling Convention). For
    `codex`, start a fresh `codex exec` thread for triage. Include the full union in the triage bundle so the reviewer
    sees the second thread's candidates too. For `manual`, use
-   `mcp__manual_review__review_reply` with the saved threadId. For the
+   a fresh `mcp__manual_review__review` call. For the
    `codex` backend, write the full annotated candidate set to
    `idea-stage/codex_triage_bundle.md` and send only a path-based request:
    ```
@@ -476,7 +485,7 @@ per-idea novelty search:
    `/novelty-check` workflow (multi-source search + cross-model verification)
    on the ideas the triage ranked worth pursuing. This bounds the expensive
    multi-source search to the survivors instead of every candidate, while
-   keeping the novelty verdict cross-model.
+   keeping the novelty verdict cross-model. Record the verdict and evidence for reuse by `/idea-discovery`.
 
 3. **Select for pilots**: take the selected number of ideas that survive both the
    cross-model triage and the novelty check forward to Phase 5.
@@ -492,7 +501,7 @@ Before committing to a full research effort, run cheap pilot experiments to get 
    - **Estimate wall-clock time and GPU-hours BEFORE launching** (`requested GPUs × estimated runtime`). If time exceeds PILOT_MAX_HOURS or the total budget would be exceeded, redesign only when the reduced scale remains informative; otherwise flag "needs manual pilot". Do not shrink a target model merely to fit one GPU.
    - Decision criterion defined upfront — including what a positive, negative, and null outcome would each teach. Metric improvement is not required for a diagnostic contribution.
 
-2. **Deploy when resources permit**: Use `/run-experiment` to launch ready pilots. A two-GPU pilot occupies two of the project's concurrent GPU slots; stagger pilots when their combined requests exceed that limit. Use `run_in_background: true` for pilots that can run concurrently.
+2. **Deploy when resources permit**: Check `AUTO_DEPLOY` before the first remote pilot. Use `/run-experiment` to launch ready pilots. A two-GPU pilot occupies two of the project's concurrent GPU slots; stagger pilots when their combined requests exceed that limit. Use `run_in_background: true` for pilots that can run concurrently.
 
 3. **Collect results**: Use `/monitor-experiment` to check progress. PILOT_TIMEOUT_HOURS is a fallback, not a promise of 32 hours from Slurm: set each job's walltime under the project's compute policy, including its resumption rule. If a pilot actually exceeds the fallback timeout, stop it and collect partial results. Once all pilots complete (or timeout), compare:
    - Which ideas showed positive signal?
@@ -500,7 +509,7 @@ Before committing to a full research effort, run cheap pilot experiments to get 
    - Any surprising findings that suggest a pivot?
    - Total GPU-hours consumed (track against MAX_TOTAL_GPU_HOURS budget)
 
-4. **Re-rank based on empirical evidence**: Update the idea ranking using pilot results. An idea with strong pilot signal jumps ahead of a theoretically appealing but untested idea.
+4. **Re-rank based on empirical evidence**: Weigh signal, adequacy and information value. A high-variance single-seed drop is `UNCERTAIN`. Retain informative negatives and underpowered results with the tested conditions and next diagnostic.
 
 Note: Skip this phase if the ideas are purely theoretical or if no GPU is available. Flag skipped ideas as "needs pilot validation" in the report.
 
@@ -534,6 +543,8 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 - **Minimum experiment**: [concrete description]
 - **Expected outcome**: [what success/failure looks like]
 - **Novelty**: X/10 — closest work: [paper]
+- **Necessity & Insight**: [why simpler baseline/config fails; what we learn regardless of win/loss]
+- **Existing implementation → change** *(when `BASE_REPO` exists)*: [verified module/path | research gap | proposed change | discriminating experiment]
 - **Feasibility**: [compute, data, implementation estimates]
 - **Risk**: LOW/MEDIUM/HIGH
 - **Contribution type**: empirical / method / theory / diagnostic
@@ -561,10 +572,10 @@ Write a structured report to `idea-stage/IDEA_REPORT.md`:
 ## Suggested Execution Order
 1. Start with Idea 1 (highest decision value after the pilot)
 2. Idea 3 as backup (weak signal, may need larger scale to confirm)
-3. Idea 2 eliminated by pilot — negative result documented
+3. Idea 2 deferred/retained with diagnostic note — check tested conditions and statistical adequacy
 
 ## Next Steps
-- [ ] Scale up Idea 1 to full experiment (multi-seed, full dataset)
+- [ ] Scale up Idea 1 per experiment plan after M1 approval (default one paired seed)
 - [ ] If confirmed, invoke /auto-review-loop for full iteration
 ```
 

@@ -197,6 +197,8 @@ Sources accepted: local TeX dir / file, local PDF, arXiv id, http(s) URL. Overle
 
 **Not for:** Statistical plots (use `/paper-figure`), photo-realistic images, or experimental sample/reconstruction/result panels. Render the latter from actual outputs with the project's native renderer or `3D-EXPERIMENT-FIGURES.md` workflow; do not invent result pixels.
 
+**Concepts only.** Preserve manual placeholders. For mixed figures, leave real panels out of the generative pass. Compose the original assets separately with a reproducible layout. Check every label, equation, value and arrow against verified sources. Never use image generation to supply facts, restore missing experimental pixels or retouch evidence. Check the venue’s illustration rules and existing authorization before sending inputs or spending quota. A renderer preference alone does not grant upload, billing or service access. Preserve partial work and pause on model, login or quota failure.
+
 ## Workflow: MUST EXECUTE ALL STEPS
 
 ### Step 0: Pre-flight Check

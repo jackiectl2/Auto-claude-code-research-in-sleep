@@ -7,7 +7,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Write, Edit, mcp__antigravity__antigra
 
 # Result-to-Claim Gate
 
-> **When .aris/discovery.json exists:** When a tracked idea is assessed, use PILOT-POLICY.md and record the supported outcome with tools/idea_tracker.py for this RUN. No pilot label substitutes for this gate.
+> **When .aris/discovery.json exists:** In pipeline checkpoint mode return the assessment to the pipeline, which owns the tracked decision. Otherwise use PILOT-POLICY.md and record a supported outcome with tools/idea_tracker.py for this RUN. No pilot label substitutes for this gate.
 
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex CLI)
@@ -96,8 +96,8 @@ EVIDENCE_CHECK=".aris/tools/evidence_check.py"
 
 mkdir -p .aris
 if [ -n "$EVIDENCE_CHECK" ]; then
-    # NB: evidence_check exits 1 when it FINDS hallucinated evidence (value_not_found /
-    # path_missing) — that is the useful signal, NOT a failure. So judge success by
+    # An unmatched token or missing source may produce exit 1. These are diagnostics.
+    # Derived values need recomputation. Judge execution success by
     # whether valid JSON was produced, never by exit code. `|| true` keeps set -e calm.
     python3 "$EVIDENCE_CHECK" . --batch .aris/claims.json > .aris/evidence_precheck.json 2>.aris/evidence_precheck.err || true
     if [ -s .aris/evidence_precheck.json ] && python3 -c "import json,sys;json.load(open('.aris/evidence_precheck.json'))" 2>/dev/null; then
@@ -116,16 +116,12 @@ fi
 The output is `{"results": [{id, value, source, status, ...}], "summary": {status: n}}`
 with `status ∈ {verified, value_not_found, path_missing, unparseable}`.
 
-**3. Act on the statuses.** Any claim returned `value_not_found` or `path_missing` is
-**hallucinated evidence** — mark it `claim_supported: no` with
-`integrity_status: evidence_not_found` immediately; do NOT spend a Codex call defending a
-number that isn't in the data. `unparseable` claims (no usable value/source) just go to
-the jury normally.
+**3. Act on the statuses.** `path_missing` indicates a broken source locator; `value_not_found` means the exact token was **not matched mechanically** (which can happen for derived means, unit conversions, or rounding) — mark it `unverified` and **route derived/converted values to recomputation or the Step-2 reviewer** rather than assuming fabrication. Only a confirmed absent/contradicted source value is `evidence_not_found`. `unparseable` claims (no usable value/source) go to the jury normally.
 
 **4. Carry the per-claim status into Step 2.** Feed a small
 `evidence pre-check: <id> → verified | value_not_found | path_missing | unparseable`
 table (from `.aris/evidence_precheck.json`) into the Step-2 Codex prompt so the jury knows
-which claims have real evidence to read. If the pre-check was skipped (helper unresolved),
+which claims have verified exact evidence vs. need recomputation/inspection. If the pre-check was skipped (helper unresolved),
 say so in that slot rather than omitting it.
 
 `verified` here means only that the cited evidence **exists** — whether it
@@ -134,7 +130,7 @@ gate DRIVES, it does not ACQUIT).
 
 ### Step 2: Codex Judgment
 
-Send the collected results to Codex for objective evaluation. Include ONLY claims that passed the Step 1.5 pre-check — claims already terminally rejected (`evidence_not_found`) keep their deterministic verdict and are NOT re-litigated here:
+Send the collected results to Codex for objective evaluation. Exclude only claims confirmed as `evidence_not_found` (broken path or contradicted source value); route `value_not_found` claims that may be derived means, unit conversions, or rounding to recomputation or the reviewer below:
 
 > Resolve this reviewer slot first; the following is the `backend=codex` example.
 
@@ -156,11 +152,12 @@ codex exec:
     [paste key numbers, comparison deltas, significance]
 
     Evidence pre-check (deterministic, from Step 1.5):
-    [per-claim: <id> → verified | value_not_found | path_missing.
-     A value_not_found/path_missing means the cited number is NOT in its result
-     file — treat that claim as having no evidence; do not defend it. `verified`
-     means the number exists in the file — YOU still judge whether it supports
-     the claim.]
+    [per-claim: <id> → verified | value_not_found | path_missing | unparseable.
+     `value_not_found` means the exact token did not match mechanically (e.g. derived
+     mean, unit conversion, or rounding) — treat it as UNVERIFIED and recompute or
+     inspect the raw file; mark `evidence_not_found` only after confirming the value
+     is absent or contradicted. `verified` means only that the value exists — YOU
+     still judge whether it supports the claim.]
 
     Baselines:
     [baseline numbers and sources — reproduced or from paper]
@@ -239,6 +236,7 @@ full workflow continues below.
    - Constraints for future attempts (what NOT to try again)
 2. Update CLAUDE.md Pipeline Status
 3. Decide whether to pivot to next idea from IDEA_CANDIDATES.md or try an alternative approach
+4. If the data shows a systematic counter-directional anomaly, run `/analyze-results` Step 3.5 (3-step triage) to separate artifacts from an informative lead — without altering the primary claim's `no` verdict.
 
 #### `partial` — Claim partially supported
 
@@ -338,7 +336,7 @@ if research-wiki/ exists:
 - Do not inflate claims beyond what the data supports. If Codex says "partial", do not round up to "yes".
 - A single positive result on one dataset does not support a general claim. Be honest about scope.
 - If `confidence` is low, treat the judgment as inconclusive and add experiments rather than committing to a claim.
-- **Fail closed if the reviewer is unavailable.** Request the resolved research pair (`gpt-6-sol` + `xhigh` by default). Follow only the capability fallback allowed by `shared-references/reviewer-routing.md` for an explicit model-capability failure; do not silently replace a project-selected model because of a timeout or transport error. If no allowed pair succeeds: write `CLAIMS_FROM_RESULTS.md` containing ONLY the first line `verdict: REVIEW_UNAVAILABLE` (a machine-checkable gate for pipeline callers), record the same in findings.md, and STOP — CC never substitutes its own claim judgment (a loop can drive, never acquit; `acceptance-gate.md`). Downstream steps (wiki `add_experiment` edges, ablation-planner, paper claims) must not consume a run without a Codex verdict. Exception: the deterministic evidence pre-check (Step 1.5) may still terminally mark a claim `claim_supported: no` for hallucinated evidence — a deterministic rejection needs no reviewer; only SUPPORTIVE or ambiguous outcomes require one.
+- **Fail closed if the reviewer is unavailable.** Request the resolved research pair (`gpt-6-sol` + `xhigh` by default). Follow only the capability fallback allowed by `shared-references/reviewer-routing.md` for an explicit model-capability failure; do not silently replace a project-selected model because of a timeout or transport error. If no allowed pair succeeds: write `CLAIMS_FROM_RESULTS.md` containing ONLY the first line `verdict: REVIEW_UNAVAILABLE` (a machine-checkable gate for pipeline callers), record the same in findings.md, and STOP — CC never substitutes its own claim judgment (a loop can drive, never acquit; `acceptance-gate.md`). Downstream steps (wiki `add_experiment` edges, ablation-planner, paper claims) must not consume a run without the selected reviewer’s verdict. Exception: the deterministic evidence pre-check (Step 1.5) may still terminally mark a claim `claim_supported: no` for hallucinated evidence — a deterministic rejection needs no reviewer; only SUPPORTIVE or ambiguous outcomes require one.
 - Always record the verdict and reasoning in findings.md, regardless of outcome.
 
 ## Review Tracing

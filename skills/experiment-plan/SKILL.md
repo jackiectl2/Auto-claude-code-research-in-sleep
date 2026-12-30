@@ -27,7 +27,7 @@ The goal is not to generate a giant benchmark wishlist. The goal is to turn a pr
 - **MAX_PRIMARY_CLAIMS = 2** — Prefer one dominant claim plus one supporting claim.
 - **MAX_CORE_BLOCKS = 5** — Keep the must-run experimental story compact.
 - **MAX_BASELINE_FAMILIES = 3** — Prefer a few strong baselines over many weak ones.
-- **DEFAULT_SEEDS = 3** — Use 3 seeds when stochastic variance matters and budget allows.
+- **DEFAULT_SEEDS = 1** — Start formal comparisons with one paired seed at every effort. Prioritize informative comparisons and target scale. When variance matters and time and budget allow, a second and optionally a third paired seed are lower-priority checks. Follow explicit project or evaluation requirements. Preserve all attempts and identify exploratory seed selection.
 
 ## Workflow
 
@@ -107,9 +107,9 @@ Build a realistic run order so the user knows what to do first.
 
 Use this milestone structure:
 
-1. **Sanity stage** — data pipeline, metric correctness, one quick overfit or toy split
-2. **Baseline stage** — reproduce the strongest baseline(s)
-3. **Main method stage** — run the final method on the primary setting
+1. **M0 Sanity** — data pipeline, metric correctness, one quick overfit or toy split
+2. **M1 Directional Smoke** — compare one fair baseline and candidate on a small, informative setting or cite a comparable pilot. Record metrics and the decision. A high-variance single-seed drop or underpowered proxy is `UNCERTAIN`.
+3. **M2 Main method** — require explicit `GO` from M1 for autonomous expansion. Compare against strong baselines on the primary setting under the seed policy above.
 4. **Decision stage** — run the decisive ablations for novelty, simplicity, and frontier necessity
 5. **Polish stage** — robustness, qualitative figures, appendix extras
 
@@ -224,11 +224,13 @@ Tracker file: refine-logs/EXPERIMENT_TRACKER.md
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Key Rules
 
+- **Value-of-Information (VoI) check**: Before committing significant compute, state what outcomes can occur and how each outcome changes the next research decision. If all outcomes lead to the same decision (and the run is not required for verification, replication, or reporting), deprioritize or cut it. Explicit user requests always proceed.
+- **Minimal core & subtraction check**: Include at least one Bottom-Up check (`Baseline + X` vs. `Full` vs. `Baseline`) when stacking multiple components, so the plan can catch complexity hacking early without discarding prior code or runs.
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 
 - **Every experiment must defend a claim.** If it does not change a reviewer belief, cut it.

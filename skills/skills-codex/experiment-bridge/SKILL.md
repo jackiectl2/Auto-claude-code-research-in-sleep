@@ -35,7 +35,7 @@ refine-logs/FINAL_PROPOSAL.md
 - **CODE_REVIEW = true** — Secondary Codex reviewer with xhigh reasoning reviews experiment code before deployment. Catches logic bugs before wasting GPU hours. Set `false` to skip.
 - **SANITY_FIRST = true** — Run the sanity-stage experiment first (smallest, fastest) before launching the rest. Catches setup bugs early.
 - **MAX_PARALLEL_RUNS = 4** — Maximum number of experiments to deploy in parallel (limited by available GPUs).
-- **BASE_REPO = false** — GitHub repo URL to use as a base codebase. When set, clone it first and implement experiments on top of it.
+- **BASE_REPO = false** — Optional local baseline path or repository URL. Match the baseline and revision inspected during discovery.
 - **COMPACT = false** — When `true`, prefer `idea-stage/IDEA_CANDIDATES.md` over the full `idea-stage/IDEA_REPORT.md`, and append completed runs to `EXPERIMENT_LOG.md`.
 - **BACKENDS = local | ssh | vast | modal** — Preserve the Claude mainline backend lifecycle. Vast.ai and Modal routes are first-class when configured; do not silently fall back to local execution if the user requested either backend.
 - **RESCUE_ON_FAILURE = true** — If sanity or deployment fails, run a Codex-native rescue / second opinion review before abandoning the experiment plan.
@@ -90,10 +90,10 @@ using the selected idea + claims from the experiment plan — downstream
 
 ### Phase 2: Implement Experiment Code
 
-**If `BASE_REPO` is set** — clone the repo first:
+**If `BASE_REPO` is set**, reuse the verified revision under the current project or clone the local repository or URL into a fresh project directory. Record the revision. Leave the source untouched. For a local source without Git, copy the relevant files with provenance.
 
 ```bash
-git clone <BASE_REPO> base_repo/
+git clone -- "$BASE_REPO" base_repo/
 ```
 
 For each milestone (in order), write the experiment scripts:
@@ -179,7 +179,28 @@ codex exec:
     Say plainly when something is correct. Do not manufacture findings.
 ```
 
-If BLOCKING issues are found, fix them and re-run this review once before Phase 3. Save the reviewer response and any fixes in `refine-logs/EXPERIMENT_CODE_REVIEW.md`. If reviewer delegation is unavailable, run the same checklist locally and mark the review `[local-only]`.
+If BLOCKING issues are found, fix them and re-run this review once before Phase 3. Save the reviewer response and any fixes in `refine-logs/EXPERIMENT_CODE_REVIEW.md`. If reviewer delegation is unavailable, emit `REVIEW_UNAVAILABLE` and stop autonomous deployment.
+
+Stop on unresolved blocking defects. Only a user-authorized project exception may waive code review, within its recorded scope and conditions. Run the checklist locally and mark `[local-only]`. Preserve any missing verdict, never count a waiver as independent review. Observe any project Gemini failure pause before continuing.
+
+### Pre-deployment gate (unconditional)
+
+Check `AUTO_DEPLOY = false` before the first remote experiment, even if `CODE_REVIEW` or `SANITY_FIRST` is false. Pause for manual approval at the checkpoint below unless the user explicitly asked to run this command now.
+
+**🚦 Checkpoint (if AUTO_DEPLOY = false):**
+
+```
+🔧 Code implementation complete. Ready to deploy:
+
+Milestone 0 (sanity): [status — passed/pending]
+Milestone 1 (directional smoke or comparable pilot): [N experiments, ~X GPU-hours]
+Milestone 2 (main method): [N experiments, ~X GPU-hours]
+Milestone 3 (ablations, plan only until approved): [N experiments, ~X GPU-hours]
+
+Total estimated: ~X GPU-hours on [N] GPUs
+
+Deploy now? Or review the code first?
+```
 
 ### Phase 3: Sanity Check (if SANITY_FIRST = true)
 
@@ -213,9 +234,13 @@ just patch"). Two clean reimplements failing the same way put the plan or the
 environment in question — report that explicitly. Do not proceed to full
 deployment with broken code.
 
-If the same sanity failure repeats, trigger a second opinion: summarize the plan, code diff, command, logs, backend, and failure, then ask a fresh Codex reviewer agent for a rescue diagnosis. Apply only concrete fixes grounded in the logs.
+If the same sanity failure repeats, trigger a second opinion: summarize the plan, code diff, command, logs, backend, and failure, then ask a fresh reviewer for a rescue diagnosis. For Codex use `codex exec` with the project research profile. Apply only concrete fixes grounded in the logs.
 
 ### Phase 4: Deploy Full Experiments
+
+**Autonomous compute admission (M0 → M1 → M2):** Verify M0 sanity, then run **M1 Directional Smoke** (1 fair baseline vs. candidate) or reuse a comparable Pilot with matching setup, metrics and evidence. Record the comparison and decision in the tracker. Require **readable, fair comparative metrics with an explicit `GO` decision** before autonomous expansion to M2, including multi-seed sweeps. For high-variance regimes (RL, Diffusion, low-data), a single-seed drop marks `UNCERTAIN` (never refutation). An underpowered proxy also leaves the target scale unresolved. Diagnose or report the gap before expanding.
+
+Use one paired seed by default even in M2. Follow the project’s scale and seed policy. Use a separate manifest and `--state` per batch (never cross-batch `depends_on`). A specific user-requested grid or sweep can proceed directly within authorization. This exception only concerns autonomous expansion.
 
 Deploy experiments following the plan's milestone order. Route by job count and dependencies:
 
@@ -229,11 +254,11 @@ For large batches (≥10 jobs), multi-seed sweeps, or teacher→student phase de
 /experiment-queue [grid spec or manifest]
 ```
 
-Auto-routing rule: if any milestone in `EXPERIMENT_PLAN.md` declares ≥10 jobs or declares phase dependencies, route that milestone to `/experiment-queue`; otherwise use `/run-experiment`. `/experiment-queue` adds OOM-aware retry with backoff, stale-screen cleanup, wave-transition race prevention, phase dependency enforcement, and crash-safe state persistence in `queue_state.json`.
+Auto-routing rule: if any milestone in `EXPERIMENT_PLAN.md` declares ≥10 jobs or declares phase dependencies, route that milestone to `/experiment-queue`; otherwise use `/run-experiment`. `/experiment-queue` adds OOM-aware retry with backoff, stale-screen cleanup, wave-transition race prevention, phase dependency enforcement, and crash-safe state persistence in the batch’s `--state` file.
 
-For each milestone:
+For each approved milestone (hold M3 ablations until Stage 2 approval or a specific user request):
 1. Deploy experiments in parallel (up to MAX_PARALLEL_RUNS for `/run-experiment`, or `max_parallel` from the queue manifest for `/experiment-queue`)
-2. Use `/monitor-experiment` to track progress; if `/experiment-queue` is active, monitor `queue_state.json`
+2. Use `/monitor-experiment` to track progress; if `/experiment-queue` is active, monitor the same batch-specific `--state` path
 3. Collect results as experiments complete
 
 Backend lifecycle rules:
@@ -241,21 +266,6 @@ Backend lifecycle rules:
 - **Modal**: verify app/function, image/dependencies, secrets, volumes, and output persistence before launch.
 - **Local/SSH**: verify GPU availability, environment activation, log path, and result path before launching.
 - If a backend is unreachable or misconfigured, stop with a configuration issue instead of silently switching backend.
-
-**🚦 Checkpoint (if AUTO_DEPLOY = false):**
-
-```
-🔧 Code implementation complete. Ready to deploy:
-
-Milestone 0 (sanity): [status — passed/pending]
-Milestone 1 (baseline): [N experiments, ~X GPU-hours]
-Milestone 2 (main method): [N experiments, ~X GPU-hours]
-Milestone 3 (ablations): [N experiments, ~X GPU-hours]
-
-Total estimated: ~X GPU-hours on [N] GPUs
-
-Deploy now? Or review the code first?
-```
 
 ### Phase 5: Collect Initial Results
 
@@ -278,10 +288,13 @@ As experiments complete:
 ### M0: Sanity — PASSED
 - [result]
 
-### M1: Baselines
+### M1: Directional Smoke
 | Run | System | Key Metric | Status |
 |-----|--------|-----------|--------|
 | R001 | baseline_1 | X.XX | DONE |
+| R002 | candidate | X.XX | DONE |
+
+- Evidence and decision (including any reused pilot): [paths, comparison, decision, rationale]
 
 ### M2: Main Method
 | Run | System | Key Metric | Status |
@@ -315,9 +328,9 @@ Append each completed experiment to `EXPERIMENT_LOG.md`:
 - **Reproduce**: `python train.py --config configs/run_id.yaml --seed 42`
 ```
 
-### Phase 5.6: Auto Ablation Planning
+### Phase 5.6: Auto Ablation Planning (Plan-Only Default)
 
-After main experiments (M2) complete with positive results, invoke `/ablation-planner` to design ablation studies:
+After main experiments (M2) complete with positive results, invoke `/ablation-planner` in **plan-only** mode (do NOT launch ablation runs before Stage 2 approves execution; explicit user requests to run ablations proceed directly):
 
 - Read the main results and method description
 - Generate a claim-driven ablation plan: which components to remove, what to compare, and expected outcomes
@@ -327,6 +340,8 @@ After main experiments (M2) complete with positive results, invoke `/ablation-pl
 If `/ablation-planner` is unavailable, skip silently.
 
 ### Phase 6: Handoff
+
+When called by `/research-pipeline`, return results to its Stage 2 direction checkpoint before Workflow 2. The standalone next step below applies only outside the pipeline.
 
 Present final status:
 
@@ -348,7 +363,7 @@ Ready for Workflow 2:
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Key Rules
@@ -360,7 +375,7 @@ Ready for Workflow 2:
 - **Reuse existing code.** Scan the project before writing new scripts. Extend, don't duplicate.
 - **Save everything as JSON/CSV.** The auto-review-loop needs parseable results, not just terminal output.
 - **Update the tracker.** `EXPERIMENT_TRACKER.md` should reflect real status after each run completes.
-- **Don't wait forever.** If an experiment exceeds 2x its estimated time, flag it and move on to the next milestone.
+- **Don't wait forever.** If an experiment exceeds 2x its estimated time, flag it and proceed only with independent work that passes its gates.
 - **Budget awareness.** Track GPU-hours against the plan's budget. Warn if approaching the limit.
 
 ## Composing with Other Skills

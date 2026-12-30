@@ -71,7 +71,7 @@ Examples:
 | 5 | **Semantic Scholar API** | `semantic-scholar` | `$S2_FETCHER` resolves (canonical name `semantic_scholar_fetch.py`, per integration-contract §2 Codex chain) | Published venue papers (IEEE, ACM, Springer) with structured metadata: citation counts, venue info, TLDR. **Only runs when explicitly requested** |
 | 6 | **DeepXiv CLI** | `deepxiv` | `$DEEPXIV_FETCHER` resolves (canonical name `deepxiv_fetch.py`, per integration-contract §2) **and** `deepxiv` CLI present | Progressive paper retrieval: search, brief, head, section, trending, web search. **Only runs when explicitly requested** |
 | 7 | **Exa Search** | `exa` | `$EXA_FETCHER` resolves (canonical name `exa_search.py`, per integration-contract §2); fetcher handles `exa-py` SDK + API key internally | AI-powered broad web search with content extraction (highlights, text, summaries). Covers blogs, docs, news, companies, and research papers beyond arXiv/S2. **Only runs when explicitly requested** |
-| 8 | **Gemini** (Antigravity CLI / Gemini CLI) | `gemini` | Project switch not `off`, and signed-in `agy` or `gemini` CLI installed | AI-powered broad literature discovery that decomposes topics into sub-problems, aliases, and variants. Uses the project-selected CLI model. **Only runs when explicitly requested** |
+| 8 | **Gemini** (Antigravity CLI) | `gemini` | Signed-in `agy`, project switch honored where present | AI-powered broad literature discovery that decomposes topics into sub-problems, aliases, and variants. Uses the project-selected CLI model. **Only runs when explicitly requested** |
 | 9 | **OpenAlex** | `openalex` | `$OPENALEX_FETCHER` resolves (canonical name `openalex_fetch.py`, per integration-contract §2 Codex chain) and Python `requests` is importable | Open citation graph with institutional affiliations, funding data, and broad work metadata. **Only runs when explicitly requested** |
 
 > If the user explicitly requests Zotero or Obsidian and that source is not configured, stop and tell the user how to enable it. Only sources that were not requested may be skipped silently.
@@ -167,6 +167,7 @@ Before searching online, check if the user already has relevant papers locally:
 > Then continue to Step 1.
 
 ### Step 1: Search (external)
+- Note any official or reproducible baseline code repositories alongside key papers (prefer official implementation, task match, eval protocol, and reproducibility — never GitHub stars alone). Do not invent file paths for remote-only URLs.
 - Use WebSearch to find recent papers on the topic
 - Check arXiv, Semantic Scholar, Google Scholar
 - Focus on papers from last 2 years unless studying foundational work
@@ -318,8 +319,9 @@ If `exa_search.py` or the `exa-py` SDK is unavailable, skip this source graceful
 
 **Gemini search** (only when `gemini` is in sources):
 
-When the user explicitly requests `— sources: gemini` (or includes `gemini` in a combined source list), use Gemini for AI-powered broad literature discovery.
-Before calling Gemini, read the project switch through `tools/resolve_gemini_search_model.py` in the ARIS repo recorded as `repo_root` in `.aris/installed-skills-codex.txt`. Use the actual project root, not a temporary directory; when the shell is outside the project, set `ARIS_PROJECT_ROOT` explicitly. If the resolved value is `off`, skip this source and continue with the other selected sources. Otherwise use the exact resolved `GEMINI_LITERATURE_MODEL` in the CLI call. Do not use the machine-wide ARIS pointer for a project. Stop this Gemini source if model resolution or authorization fails; do not silently choose another model.
+Use this source only for an explicit `— sources: gemini` or combined list including it. `all` alone excludes Gemini. This is independent of the discovery synthesis, idea generation, reviewer and writer settings. Read `— max:` (default 15), `— year:` (default 2022 onward), `— venues:`, `— code-only` and `— model:`. Ask Gemini to use web search, try aliases and return titles, authors, years, venues, primary URLs (arXiv/DOI/publisher), code URLs and a one-line contribution for each paper. Put this prompt in `GEMINI_SEARCH_PROMPT`.
+
+For a project with `.aris/gemini-search.json` resolve its pinned switch from the actual project root (set `ARIS_PROJECT_ROOT` when outside it). If `off`, report the disabled source and skip it. If the requested model differs, resolve the conflict with the user first. Never use the global ARIS pointer for this lookup.
 
 ```bash
 PROJECT_ROOT=${ARIS_PROJECT_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null)}
@@ -329,37 +331,13 @@ test -f "$ARIS_REPO/tools/resolve_gemini_search_model.py" || { echo "Installed A
 GEMINI_LITERATURE_MODEL=$(python3 "$ARIS_REPO/tools/resolve_gemini_search_model.py" --project-root "$PROJECT_ROOT") || exit 2
 ```
 
-**Gemini CLI:** Build the following prompt and store it in `GEMINI_SEARCH_PROMPT`:
+With a project switch, run only the resolved model. An unconfigured project with a user-specified ID can set `PROJECT_ROOT` and `GEMINI_LITERATURE_MODEL` explicitly and use the same command.
 
-```
-You are a research literature scout. Search comprehensively for papers on: "QUERY"
-
-IMPORTANT CONSTRAINTS:
-1. Search from MULTIPLE angles — decompose the topic into sub-problems, aliases, neighboring tasks, and common benchmark/settings variants.
-2. Prefer papers that are genuinely relevant, not merely keyword-adjacent.
-3. Include top venues, journals, surveys, recent preprints, and papers with code when available.
-4. Focus on papers from 2022 onward unless older foundational work is necessary.
-
-For EACH paper found, provide ALL of the following:
-- Title: [exact title]
-- Authors: [full author list]
-- Year: [publication year]
-- Venue: [exact conference/journal name + year, or "arXiv preprint"]
-- arXiv ID: [format 2401.12345, or "N/A"]
-- DOI: [if available, or "N/A"]
-- Code URL: [GitHub/GitLab link if available, or "No code"]
-- Summary: [one-sentence core contribution]
-
-Find at least 15 papers.
+```bash
+(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && agy --sandbox --model "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")
 ```
 
-When the model is enabled and Antigravity CLI is signed in, prefer `(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && agy --sandbox --model "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")`, asking Gemini to use web search. Always pass the selected model; if AGY does not offer it or reports an error, report that and use the Gemini CLI call below. Open each returned paper's primary link and match its title and metadata before including it.
-
-When the model is enabled, run `(cd "$PROJECT_ROOT" && test "$GEMINI_LITERATURE_MODEL" != off && gemini -m "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT")` via Bash (timeout: 120s). Keep stderr and check the exit status. On failure, report the error and stop this Gemini source; do not treat empty output as results or label output from another model as the selected model. If Gemini CLI reports an untrusted workspace, review and trust this project explicitly. Do not add `--skip-trust` or change global trust settings automatically. Do not use the current third-party `gemini-mcp-tool` for this project-selected model: it can ignore the model or silently retry with Flash.
-
-If neither CLI is available, skip this source gracefully and continue with the remaining requested sources.
-
-**Why use Gemini?** Gemini provides AI-driven discovery that goes beyond keyword matching — it decomposes topics, explores naming variants, and surfaces papers that traditional API-based searches may miss. It fills a different retrieval niche from structured database queries.
+Only for an unconfigured project without a model request, run `agy --sandbox -p "$GEMINI_SEARCH_PROMPT"` from the project directory, using the signed-in CLI default. `agy models` lists available IDs. If resolution, authentication, availability, quota or execution fails, pause the affected step, report the reason and wait for the user's direction. Never silently switch models, executors, MCP or paid APIs. Preserve independent running reviews. Verify each primary link and its bibliographic metadata, keep unresolved leads separate, and report a successful search with no verified results as such.
 
 **De-duplication against other sources**:
 - Match by arXiv ID first, DOI second, normalized title third

@@ -75,7 +75,7 @@ Respect the user's or project's writer choice. When a configured external writer
 
 Use the `model-worker` MCP service: `worker` starts with `prompt`, absolute `cwd`, `backend` (`antigravity`, `grok`, or `claude-code`), `model`, and optional `effort` / `timeout_sec`; save its returned `threadId`. `worker_reply` takes only `threadId` and `prompt`, retaining the original settings. If the user selects an Antigravity Gemini writer without specifying a model or effort, pass `gemini-4-neon-xhigh` and `xhigh` explicitly. Apply this to new prose and substantive revisions, including updates after new experiments, reviewer feedback, or a resubmission. A resumed worker retains its original settings. Other configured writer examples include Grok `grok-4.7` / `xhigh` and Claude Code `deepseek/deepseek-flash[1m]` / `max`.
 
-Root first reads the source material and prepares a compact factual brief: narrative spine, supported claims, assumptions, formulas, complexity and counting units, notation, verified citation keys, and the questions each section must answer. Give the writer the actual workspace, relevant source and target files, and this writing guidance; a new writer session starts with fresh context and uses its own file tools. The writer organizes and drafts substantial prose. Root then checks new claims, assumptions, formulas, complexity, numbers, citations, notation, and compilation, preserving good phrasing and voice; send concrete corrections through the same writer session. This targeted check does not replace required reviews or audits. If a writer call fails, retain any produced draft, report the failure briefly, and continue as executor without an automatic paid retry.
+Root first reads the source material and prepares a compact factual brief: narrative spine, supported claims, assumptions, formulas, complexity and counting units, notation, verified citation keys, and the questions each section must answer. Give the writer the actual workspace, relevant source and target files, and this writing guidance; a new writer session starts with fresh context and uses its own file tools. The writer organizes and drafts substantial prose. Root then checks new claims, assumptions, formulas, complexity, numbers, citations, notation, and compilation, preserving good phrasing and voice; send concrete corrections through the same writer session. This targeted check does not replace required reviews or audits. If a writer call fails, preserve the draft and report the failure. Where project rules require a pause on model, login or quota failure, stop there. Otherwise continue as executor without an automatic paid retry.
 
 ## Time Allocation and Reviewer Reading Order
 
@@ -109,9 +109,11 @@ Most reviewers encounter the paper in this order:
 
 ## How to Write the Abstract
 
-### Sebastian Farquhar's Five-Sentence Formula
+Default to **120–180 words**. Follow the current venue and track’s abstract requirements first, including any word or character limit and required structure.
 
-Prefer a compact five-part abstract:
+### Five questions for a compact abstract
+
+Adapt Sebastian Farquhar's outline to the contribution. Combine or reorder these points as the evidence warrants.
 
 1. What you achieved
 2. Why the problem is important and difficult
@@ -122,7 +124,7 @@ Prefer a compact five-part abstract:
 ### What a Good Abstract Should Do
 
 - Enter the paper's specific contribution in the first one or two sentences.
-- Include at least one explicit quantitative result.
+- Use a decisive, verified quantitative result where supported, or state the theoretical guarantee and its assumptions.
 - Be understandable without the main text.
 - Avoid undefined acronyms.
 - Avoid depending on citations to explain itself.
@@ -447,6 +449,8 @@ It should usually do at least one of the following:
 2. **captions should be self-contained**
 3. **do not place a decorative title inside the figure**
 4. **plots should use vector graphics whenever possible**
+5. Inspect rendered panels at print size, verify actual fonts and check the `pdffonts` embedding column and Type 3 flags in figure and final PDFs.
+6. Build qualitative grids only from traceable outputs. Preserve original pixels. Generative artwork may illustrate a concept but cannot supply evidence or facts.
 
 ### Accessibility
 
@@ -454,7 +458,7 @@ Account for color-vision deficiency.
 
 Do:
 
-- use colorblind-safe palettes,
+- default to Okabe-Ito for categorical plots and use appropriate sequential or diverging maps for continuous data,
 - avoid red-green pairings,
 - make sure the figure still works in grayscale,
 - use line styles and markers in addition to color.
@@ -514,11 +518,25 @@ Do:
 
 ### Structure
 
-- [ ] The abstract follows the five-sentence formula.
+- [ ] The abstract (~120–180 words by default) leads with the decisive contribution, evidence, and scope rather than forcing a rigid five-sentence template.
 - [ ] The Introduction stays within about 1-1.5 pages.
 - [ ] The method starts by page 2-3.
 - [ ] There are 2-4 concrete contribution bullets.
-- [ ] Limitations are clearly stated.
+- [ ] Discussion & Limitations are sized flexibly to the claim (consolidating broader scope limits, supported tradeoffs, and open questions without defensive filler).
+
+### Compact Before / After Worked Examples (Launch Mindset)
+
+The example numbers and explanations below are illustrative only. Replace them with verified project evidence before making a claim.
+
+1. **Abstract opening (generic → decisive contribution)**:
+   - *Before:* "In recent years, LLMs have achieved remarkable progress on many tasks. However, reasoning remains challenging. In this paper, we propose a novel framework with five modules."
+   - *After:* "Longer reasoning traces reduce accuracy by 3.1–4.8 points on [Task] under fixed compute. Replacing [Module A] with a single parameter-free gate recovers 4.2 points at 0.6× training cost across 3 seeds."
+2. **Unfavorable result in Discussion (defensive excuse → concrete tradeoff)**:
+   - *Before:* "Although our method slightly trails Baseline B on Dataset C due to potential hyperparameter sensitivity, it clearly demonstrates strong overall superiority."
+   - *After:* "On Dataset C, our method trails Baseline B by 0.7 points (Table 3) because the sparse gate clips short-horizon signals; increasing the horizon restores parity at +12% latency."
+3. **Interdisciplinary / systems framing *(optional)* (module list → causal question)**:
+   - *Before:* "We combine a retrieval cache, a dynamic scheduler, and a verifier into a unified agentic pipeline."
+   - *After:* "Because unverified cache hits compound downstream error, gating admission on one deterministic check eliminates 91% of wasted rollouts with no change to final accuracy."
 
 ### Writing
 

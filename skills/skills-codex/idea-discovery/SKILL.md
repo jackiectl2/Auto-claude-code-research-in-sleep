@@ -34,17 +34,19 @@ Each phase builds on the previous one's output. The final deliverables are a val
 
 ## Constants
 
+- **AUTO_DEPLOY = true** — Forward to `/idea-creator` for pilot authorization, independently of `AUTO_PROCEED`.
 - **PILOT_MAX_HOURS = 24** — Maximum estimated wall-clock runtime for one pilot; if longer, redesign only if the diagnostic remains informative or flag "needs manual pilot".
 - **PILOT_TIMEOUT_HOURS = 32** — Pilot-level fallback timeout, not guaranteed Slurm runtime; stop a pilot that actually exceeds it and collect partial results.
 - **MAX_GPUS_PER_PILOT = 2** — Use one or two GPUs as the target model and pilot question require; do not default to one solely to conserve resources.
 - **MAX_PILOT_IDEAS = 10** — Select distinct ideas by pipeline effort (lite 2-4, balanced 3-5, max 5-6, beast 8-10). These are planning ranges. Do not fill slots mechanically. Stagger within project limits and count retries and resumed runs against the same GPU-hour budget.
 - **MAX_TOTAL_GPU_HOURS = 480** — Total GPU budget across all pilots, measured as allocated GPUs multiplied by actual running hours. If exceeded, skip remaining pilots and note in report.
 - **AUTO_PROCEED = true** — When `true`, checkpoints are informational: report the selected option and continue in the same turn. Set to `false` to ask for explicit user confirmation and end the turn at each selection checkpoint.
-- **REVIEWER_MODEL = `gpt-6-astra`** — Model used via a secondary Codex agent. For `backend=codex`, use an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`). Do not override a configured discovery or generation profile in child skills.
+- **REVIEWER_MODEL = `gpt-6-astra`** — Model used via `codex exec`. For `backend=codex`, use an OpenAI model (e.g., `gpt-6-astra`, `gpt-6.1-sol`). Do not override a configured discovery or generation profile in child skills.
 - **ARXIV_DOWNLOAD = false** — When `true`, `/research-lit` downloads the top relevant arXiv PDFs during Phase 1. When `false` (default), only fetches metadata. Passed through to `/research-lit`.
 - **COMPACT = false** — When `true`, generate compact summary files for short-context sessions and downstream skills. Writes `idea-stage/IDEA_CANDIDATES.md`.
 - **OUTPUT_DIR = `idea-stage/`** — All idea-stage outputs go here. Create the directory if it doesn't exist.
 - **REF_PAPER = false** — Reference paper to base ideas on. Accepts a local PDF path, arXiv URL, or paper URL. When set, summarize it first and use it as idea-generation context.
+- **BASE_REPO = false** — Optional local path or URL for the official/reproducible baseline codebase. When set, inspect its real task-relevant execution chain before generating ideas (prioritize official code, task match, eval protocol, and reproducibility — not GitHub stars). Fallbacks: theory papers (definitions/theorems/proof deps), no-repo (note unverified implementation), giant repos (single execution chain), remote-only URL (never fabricate file paths).
 - **RENDER_HTML = true** — When `true` (default), auto-render `idea-stage/IDEA_REPORT.md` to HTML at workflow end via `/render-html`. Uses `--no-review` because the source already received novelty + same-family provisional review. Set `false` to skip.
 - **RESUMABLE = true** — Record stage evidence under `.aris/runs/<run_id>.json` and require a deterministic evidence gate before declaring the final report complete.
 
@@ -87,7 +89,9 @@ using the same resolver pattern as `/research-pipeline`. If either helper is
 unavailable, the final report is `BLOCKED`; do not silently continue without a
 state record.
 
-For a new run, derive `<run_id>` from the direction slug and date, then start
+The workflow state ID is separate from the frozen project discovery RUN. Keep the same project RUN, candidate ledger and pilot costs across nested calls and resume.
+
+For a new run, derive `<run_id>` from the direction slug and date (append `-w1` when invoked by `/research-pipeline` so child phases never collide with the parent run state), then start
 this ordered state record with `--executor <actual-Codex-model>
 --provisional-advances` (for example, `codex-gpt-6-astra`):
 
@@ -229,12 +233,14 @@ Use `idea-stage/REF_PAPER_SUMMARY.md` as additional context in both Phase 1 and 
 
 ### Phase 1: Literature Survey
 
+`/research-lit` resolves explicit source selection. Gemini as a literature source is independent of the synthesis and generation choices in `.aris/discovery.json`. On a selected Gemini failure, follow the project's pause and notification rules, preserving any running Codex work.
+
 Invoke `/research-lit` to map the research landscape. Resolve `.aris/gemini-search.json` first. With Gemini `off` (default), use the other literature sources; when enabled, add `gemini` unless the user supplied explicit `— sources:`:
 
 ```
 /research-lit "$ARGUMENTS" — sources: all — composed: idea-stage/IDEA_REPORT.md
 # With Gemini enabled: /research-lit "$ARGUMENTS" — sources: all, gemini — composed: idea-stage/IDEA_REPORT.md
-# If the user gave — sources:, pass it through unchanged; project off still blocks Gemini.
+# If the user gave — sources:, pass it through unchanged.
 ```
 
 **What this does:**
@@ -267,17 +273,17 @@ then end the turn.
 Invoke `/idea-creator` with the landscape context and `idea-stage/REF_PAPER_SUMMARY.md` if available:
 
 ```
-/idea-creator "$ARGUMENTS" — composed: idea-stage/IDEA_REPORT.md
+/idea-creator "$ARGUMENTS" — base repo: $BASE_REPO, auto deploy: $AUTO_DEPLOY, composed: idea-stage/IDEA_REPORT.md
 ```
 
 **What this does:**
 - If `idea-stage/REF_PAPER_SUMMARY.md` exists, include it as context so ideas explicitly build on, improve, or extend the reference paper
 - Let `/idea-creator` use the selected pipeline effort for candidate volume. For project Codex generation, run `--profile brainstorm_primary` and `--profile brainstorm_secondary` independently in parallel on the same input.
-- If Codex ranks the candidates, start a fresh blind session with `--profile triage`.
-- Filter by feasibility, compute cost, quick novelty search
-- Deep validate top ideas (full novelty check + devil's advocate)
+- Deduplicate and check objective feasibility. Annotate related work without eliminating candidates on a quick search.
+- Rank all feasible candidates independently before deep novelty checks. If Codex ranks the candidates, start a fresh blind session with `--profile triage`.
+- Verify novelty on the provisional pilot selection and any replacements. Retain each receipt.
 - Run parallel pilot experiments on available GPUs for the selected effort range
-- Rank by empirical signal
+- Re-rank by empirical evidence and diagnostic value, retaining inconclusive pilots
 - Output `idea-stage/IDEA_REPORT.md`
 
 **🚦 Checkpoint:** Present `idea-stage/IDEA_REPORT.md` ranked ideas to the user.
@@ -290,7 +296,7 @@ continue immediately in the same turn, without a question:
 
 1. [Idea 1] — Pilot: POSITIVE (+X%)
 2. [Idea 2] — Pilot: WEAK POSITIVE (+Y%)
-3. [Idea 3] — Pilot: NEGATIVE, eliminated
+3. [Idea 3] — Pilot: NEGATIVE / UNCERTAIN — retained with diagnostic note (not auto-eliminated if informative or underpowered)
 
 AUTO_PROCEED: selected [top-ranked idea(s)]. Continuing to Phase 3.
 ```
@@ -305,7 +311,7 @@ then end the turn.
 
 ### Phase 3: Deep Novelty Verification
 
-For each top idea (positive pilot signal), run a thorough novelty check:
+For each top idea (selected by information value, falsification clarity, and pilot adequacy — not positive pilot alone), run a thorough novelty check. **Reuse a valid pre-pilot novelty receipt** when the core mechanism, primary claim, closest prior work, and method identity are unchanged and it satisfies the required reviewer route and evidence gate. Link the actual verdict and trace. Re-run only for changed inputs or a missing or invalid receipt:
 
 ```
 /novelty-check "[top idea 1 description]"
@@ -443,7 +449,7 @@ Write `idea-stage/IDEA_CANDIDATES.md` — a lean summary of the top 3-5 survivin
 |---|------|-------------|---------|---------------|--------|
 | 1 | [title] | +X% | Confirmed | X/10 | RECOMMENDED |
 | 2 | [title] | +Y% | Confirmed | X/10 | BACKUP |
-| 3 | [title] | Negative | — | — | ELIMINATED |
+| 3 | [title] | Negative / Uncertain | — | — | DIAGNOSTIC / DEFERRED |
 
 ## Active Idea: #1 — [title]
 - Hypothesis: [one sentence]
@@ -465,7 +471,7 @@ recovery reloads the ACTIVE idea from it instead of the full idea pool.
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting
 
 ## Render HTML view (auto, when `RENDER_HTML = true`)
@@ -486,7 +492,7 @@ After finalizing `idea-stage/IDEA_REPORT.md` (and the optional `IDEA_CANDIDATES.
 
 - **Don't skip phases.** Each phase filters and validates — skipping leads to wasted effort later.
 - **Checkpoint between phases.** Briefly summarize what was found. With `AUTO_PROCEED=true`, state the selected next action and keep executing in the same turn; with `false`, ask and end the turn.
-- **Let pilots kill, not vibes.** A cheap pilot that says no beats a month of implementation that says no — but the kill needs empirical signal or a named published paper, not taste. Talking yourself out of ideas on paper is how pipelines end up with nothing to run.
+- **Use diagnostic evidence.** Require adequate testing or a demonstrated prior-work collision before rejecting an idea. A high-variance single-seed drop or an undersized proxy leaves the target hypothesis open.
 - **Empirical signal > theoretical appeal.** An idea with a positive pilot outranks a "sounds great" idea without evidence.
 - **Document everything.** Dead ends are just as valuable as successes for future reference.
 - **Be honest with the reviewer.** Include negative results and failed pilots in the review prompt.

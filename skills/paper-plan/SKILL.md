@@ -18,6 +18,11 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Skil
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
 > to reviewer-bearing children. Writer selection is separate; follow the
 > writing-worker guidance below when drafting or revising prose.
+> For a project with `CODEX-PARALLEL-REVIEW.md`, use its launcher for direct
+> `codex exec` reviews with `--profile paper` (personal default `gpt-6-sol` +
+> `xhigh`). Preserve the selected pair. On model, login or quota failure,
+> save the partial work, report the failure and pause. Do not substitute a
+> different reviewer, reduce effort or mark the review complete.
 
 
 Generate a structured, section-by-section paper outline from: **$ARGUMENTS**
@@ -201,7 +206,7 @@ Before committing to a structure, apply the narrative principle from `../shared-
 7. Conclusion (0.5 pages)
 — Total: 9 pages
 ```
-Theory papers often need 7 sections (splitting theory into estimation + optimization, or setup + analysis). The total page budget MUST sum to MAX_PAGES.
+Theory papers often need 7 sections (splitting theory into estimation + optimization, or setup + analysis). Fit the proposal within the official page budget. Count references or supplementary material where required.
 
 Theory papers should:
 - Include **proof sketch** locations (not just theorem statements)
@@ -229,7 +234,7 @@ For each section, specify:
 - **How we do it**: [approach in one sentence]
 - **Evidence**: [what supports the claim]
 - **Most remarkable result**: [strongest quantitative or theoretical result]
-- **Estimated length**: 150-250 words
+- **Estimated length**: 120–180 words by default. The current venue and track’s abstract requirements take precedence.
 - **Self-contained check**: can a reader understand this without the paper?
 
 ### §1 Introduction
@@ -276,21 +281,27 @@ For each section, specify:
 
 ### Step 4: Figure Plan
 
-List every figure and table:
+For projects with a personal figure policy, check `PAPER-FORMAT.md` against the current official venue, track and submission-stage rules. Record the source and the counting scope. A project’s `.aris/paper-illustration.json` may also record `main_page_limit` separately from the renderer.
+
+- If the official **separate main-text limit is at least 7 pages**, plan at least four independently numbered main-text figure groups. Exclude flowcharts, tables, manual placeholders, appendix and supplementary figures. Multiple panels under one number count once.
+- For a main-text limit below 7 pages, plan flexibly according to evidence and space. With a total-only limit or unknown main-text allowance, impose no inferred minimum. Current manuscript length, example templates and a guessed reference allowance cannot establish this limit.
+- Each group needs a distinct purpose. If evidence is insufficient, record the shortfall and continue supported work. Never split, duplicate or fabricate evidence to fill a quota. Report any conflict with binding venue rules.
+
+List every figure and table. The rows below illustrate the format only.
 
 ```markdown
 ## Figure Plan
 
 | ID | Type | Description | Data Source | Priority |
 |----|------|-------------|-------------|----------|
-| Fig 1 | Hero/Architecture | System overview + comparison | manual | HIGH |
+| Fig 1 | Hero/Architecture | System overview + comparison | verified method + results files | HIGH |
 | Fig 2 | Line plot | Training curves comparison | figures/exp_A.json | HIGH |
 | Fig 3 | Bar chart | Ablation results | figures/ablation.json | MEDIUM |
 | Table 1 | Comparison table | Main results vs. baselines | figures/main_results.json | HIGH |
 | Table 2 | Theory comparison | Prior bounds vs. ours | manual | HIGH (theory papers) |
 ```
 
-For a planned 3D reconstruction, simulation, or qualitative result figure, identify whether each panel shows an actual experiment output, ground truth, reproducible synthetic scene, or a concept illustration. Name the source asset or mark it missing; do not put an evidence panel under `manual` without its source. When the project provides `3D-EXPERIMENT-FIGURES.md`, record its native-renderer/Blender route and the camera or comparison requirement in the figure plan. A method overview may combine evidence panels with schematic elements, but keep their identities distinct.
+For a planned 3D reconstruction, simulation, or qualitative result figure, identify whether each panel shows an actual experiment output, ground truth, reproducible synthetic scene, or a concept illustration. Name the source asset or mark it missing; do not put an evidence panel under `manual` without its source. When the project provides `3D-EXPERIMENT-FIGURES.md`, record its native-renderer/Blender route and the camera or comparison requirement in the figure plan. A method overview may combine evidence panels with schematic elements, but keep their identities distinct. Plan the conceptual component for the illustration mode resolved by `/paper-writing` or `/paper-figure`. Keep explicit manual reservations and existing artwork. Only use generative illustration for conceptual elements. Assemble comparisons from real artifacts and never generate or retouch experimental pixels.
 
 **CRITICAL for Figure 1 / Hero Figure**: Describe in detail what the figure should contain, including:
 - Which methods are being compared
@@ -334,7 +345,7 @@ codex exec:
     2. Claim-evidence alignment — every claim backed?
     3. Missing experiments or analysis
     4. Positioning relative to prior work
-    5. Page budget feasibility (MAX_PAGES = main body to Conclusion end, excluding refs/appendix)
+    5. Page budget feasibility under the verified counting rule, including any separate main-text limit and applicable figure policy
     6. Front-matter strength — are the abstract, introduction, and hero figure plan strong enough for skim-reading reviewers?
 
     For each weakness, suggest the MINIMUM fix.
@@ -355,7 +366,7 @@ Save the final outline to `PAPER_PLAN.md` in the project root:
 **Venue**: [target venue]
 **Type**: [empirical/theory/method]
 **Date**: [today]
-**Page budget**: [MAX_PAGES] pages (main body to Conclusion end, excluding references & appendix)
+**Page budget**: [MAX_PAGES] pages ([official counting scope and source], separate main-text cap [number or unknown])
 **Section count**: [N] (must match the number of section files that will be created)
 
 ## Claims-Evidence Matrix
@@ -399,5 +410,5 @@ Outline methodology inspired by [Research-Paper-Writing-Skills](https://github.c
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — respect the project's language setting

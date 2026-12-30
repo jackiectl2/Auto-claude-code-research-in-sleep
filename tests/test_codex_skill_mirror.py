@@ -36,7 +36,7 @@ def has_resume_cli_block(text: str) -> bool:
 def test_codex_skill_set_matches_mainline() -> None:
     main_names = skill_names(MAIN_SKILLS)
     codex_names = skill_names(CODEX_SKILLS)
-    assert len(main_names) == 88
+    assert len(main_names) == 85
     assert main_names == codex_names
 
 
@@ -305,29 +305,22 @@ def test_non_degrading_skill_rules_are_documented() -> None:
         assert needle in text
 
 
-def test_literature_gemini_routes_read_project_switch_in_both_skill_trees() -> None:
+def test_gemini_search_migrated_without_losing_project_controls() -> None:
+    assert "gemini-search\tresearch-lit\t" in read(REPO_ROOT / "tools/retired-skills.tsv")
     for skill_root in (MAIN_SKILLS, CODEX_SKILLS):
-        for skill_name in ("gemini-search", "research-lit"):
-            text = read(skill_root / skill_name / "SKILL.md")
-            assert "resolve_gemini_search_model.py" in text
-            assert '-m "$GEMINI_LITERATURE_MODEL"' in text
-            assert 'gemini -m "$GEMINI_LITERATURE_MODEL"' in text
-            assert '--project-root "$PROJECT_ROOT"' in text
-            assert 'cd "$PROJECT_ROOT" &&' in text
-            assert 'GEMINI_LITERATURE_MODEL" != off' in text
-            assert 'mcp__gemini-cli__ask-gemini' not in text
-        search_text = read(skill_root / "gemini-search" / "SKILL.md")
-        assert "DEFAULT_MODEL = project switch" in search_text
+        assert not (skill_root / "gemini-search" / "SKILL.md").exists()
+        text = read(skill_root / "research-lit" / "SKILL.md")
+        assert "../gemini-search/SKILL.md" not in text
+        assert "resolve_gemini_search_model.py" in text
+        assert '--project-root "$PROJECT_ROOT"' in text
+        assert 'cd "$PROJECT_ROOT" &&' in text
+        assert 'GEMINI_LITERATURE_MODEL" != off && agy --sandbox --model "$GEMINI_LITERATURE_MODEL"' in text
+        assert 'agy --sandbox -p "$GEMINI_SEARCH_PROMPT"' in text
+        assert "mcp__gemini-cli__ask-gemini" not in text
+        assert "auto-gemini-3" not in text
+        assert "pause the affected step" in text
+        assert "`all` alone excludes Gemini" in text
 
-
-def test_literature_gemini_agy_route_keeps_project_model_in_both_skill_trees() -> None:
-    for skill_root in (MAIN_SKILLS, CODEX_SKILLS):
-        for skill_name in ("gemini-search", "research-lit"):
-            text = read(skill_root / skill_name / "SKILL.md")
-            assert 'agy --sandbox --model "$GEMINI_LITERATURE_MODEL" -p "$GEMINI_SEARCH_PROMPT"' in text
-            assert 'agy --sandbox -p' not in text
-            assert 'agy --sandbox --model "auto-gemini-3"' not in text
-            assert 'GEMINI_LITERATURE_MODEL" != off && agy' in text
 
 
 def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:

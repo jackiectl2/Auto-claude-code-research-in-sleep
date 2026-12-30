@@ -36,14 +36,16 @@ Current ARIS behavior. What existing users get today. No change.
 Go deeper than defaults. More papers, more ideas, more rounds, more detail.
 
 ### `beast` (~5-8x tokens)
-No budget limit. Every knob to maximum. For top-venue submission sprints.
+Maximum depth within the project’s authorized budget. For top-venue submission sprints.
 
 ## Per-Skill Profiles
 
 ### Discovery & Planning
 
-Apply an explicit project seed policy as a dimension override of the generic
-seed row. It leaves the other experiment targets and discovery effort unchanged.
+Use one paired seed by default for the baseline and candidate across all efforts.
+When variance matters and time and budget allow, add a second, optionally a third,
+as lower-priority validation. Explicit project seed policy and required evaluation
+protocols take precedence. Changing seeds leaves the other effort targets unchanged.
 
 | Skill | Dimension | lite | balanced | max | beast |
 |-------|-----------|------|----------|-----|-------|
@@ -57,7 +59,7 @@ seed row. It leaves the other experiment targets and discovery effort unchanged.
 | research-refine | max rounds | 3 | 5 | 7 | 10+ |
 | research-refine | papers considered | 8 | 15 | 24 | 30+ |
 | experiment-plan | core experiments | 3 | 5 | 7 | 10+ |
-| experiment-plan | seeds | 1 | 3 | 5 | 5 |
+| experiment-plan | seeds | 1 | 1 | 1 | 1 |
 | experiment-plan | baseline families | 2 | 3 | 4 | 5+ |
 
 ### Execution
@@ -65,7 +67,7 @@ seed row. It leaves the other experiment targets and discovery effort unchanged.
 | Skill | Dimension | lite | balanced | max | beast |
 |-------|-----------|------|----------|-----|-------|
 | experiment-bridge | scope | sanity + main | main + basic ablation | + top ablation + robustness | full suite + cross-validation |
-| run-experiment | launches | smoke + main | smoke + multi-seed | + dry run + manifest | full config + multi-GPU parallel |
+| run-experiment | launches | smoke + main | smoke + main + logs | + dry run + manifest | full config + multi-GPU parallel |
 | monitor-experiment | depth | latest log | log + JSON | + W&B + anomaly | real-time + auto-alert + trend |
 | analyze-results | findings | 3 | 5 | 8 | full-dimensional + stat tests |
 | ablation-planner | ablations | 2-3 | 4-5 | 6-8 | 10+ |

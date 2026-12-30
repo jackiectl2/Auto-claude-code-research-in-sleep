@@ -4,12 +4,13 @@
 
 ## 当前范围
 
-- 基座覆盖：主线 `skills/` 的 `88` 个 skill 全量同步
-- 支持目录：`shared-references/`，与主线 `30/30` 名称完整对齐
+- 基座覆盖：主线 `skills/` 的 `85` 个 skill 全量同步
+- 支持目录：`shared-references/`，与主线 `32/32` 名称完整对齐
 - reviewer-heavy skill 的默认 reviewer 契约：
   - 首轮：`spawn_agent`
   - 续接：`send_input`
-  - 模型：`gpt-6-astra`；deep 审阅 `ultra`，regular 审阅 `xhigh`
+  - New Project Skill 的科研和论文评审使用 `gpt-6-sol` + `xhigh`，遵从阶段和用户显式设置。
+  - 未指定时的宿主模型：`gpt-6-astra`；deep 审阅 `ultra`，regular 审阅 `xhigh`
   - 基础 Codex 自审：`review_independence: same-family`、
     `acceptance_status: provisional`
   - 其他 reviewer：在完整包中选择后端；验收取决于实际模型身份、已完成的审阅范围及对应 gate

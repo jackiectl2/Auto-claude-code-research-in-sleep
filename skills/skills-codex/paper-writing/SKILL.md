@@ -1,7 +1,7 @@
 ---
 name: paper-writing
 description: "Workflow 3: Full paper writing pipeline that goes from a narrative report to a polished, submission-ready PDF. Use when user says \"写论文全流程\", \"write paper pipeline\", \"从报告到PDF\", \"paper writing\", or wants the complete paper generation workflow."
-argument-hint: "[narrative-report-path-or-topic]"
+argument-hint: "[narrative-report-path-or-topic] [--illustration <mode>]"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Skill, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status, mcp__model-worker__worker, mcp__model-worker__worker_reply
 ---
 
@@ -18,6 +18,11 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Skill, mcp__antigravity__
 > families/completion/scope. Forward invocation reviewer/model/effort overrides
 > to reviewer-bearing children. Writer selection is separate; follow the
 > writing-worker guidance below when drafting or revising prose.
+> For a project with `CODEX-PARALLEL-REVIEW.md`, use its launcher for direct
+> `codex exec` reviews with `--profile paper` (personal default `gpt-6-sol` +
+> `xhigh`). Preserve the selected pair. On model, login or quota failure,
+> save the partial work, report the failure and pause. Do not substitute a
+> different reviewer, reduce effort or mark the review complete.
 
 
 > **Review assurance:** same-family semantic audits remain provisional. The
@@ -50,7 +55,18 @@ Writer choice is independent of reviewer routing. For an explicitly selected Ant
 - **REVIEWER_MODEL = `gpt-6-sol`** — Model used via Codex CLI for plan review, figure review, writing review, and improvement loop.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause and wait for user approval after each phase.
 - **HUMAN_CHECKPOINT = false** — When `true`, the improvement loop (Phase 5) pauses after each round's review to let you see the score and provide custom modification instructions. When `false` (default), the loop runs fully autonomously. Passed through to `/auto-paper-improvement-loop`.
-- **ILLUSTRATION = `figurespec`** — Architecture/illustration generator for Phase 2b: `figurespec` (default, deterministic JSON→SVG via `/figure-spec`, best for architecture/workflow/topology), `gemini` (AI-generated via `/paper-illustration`, best for qualitative method illustrations; needs `GEMINI_API_KEY`), `mermaid` (Mermaid syntax via `/mermaid-diagram`, free, best for flowcharts), or `false` (skip Phase 2b, manual only).
+
+### Illustration selection
+
+Resolve `ILLUSTRATION` for concept, architecture and workflow figures **once**, in this order.
+
+1. An explicit `--illustration <mode>` wins for this invocation. Accept the existing `— illustration: <mode>` syntax too. Keep `mermaid` and `false` (manual only) as invocation-only options.
+2. Otherwise read the **top-level** `illustration` string in the project root's `.aris/paper-illustration.json`. Accept `html`, `figurespec`, `gemini` or `codex-image2`. For example, `{"illustration":"html"}` selects offline HTML. Ignore and preserve other fields. Never rewrite the file for an override.
+3. If the file or `illustration` field is absent, use the native FigureSpec default (`figurespec`). For malformed JSON, a non-object configuration or an invalid selection, report the error and pause the affected illustration. Never switch renderers silently.
+
+Mode selection grants no additional permission to upload material, call a service or incur charges. If the chosen renderer needs unavailable credentials, a model or quota, retain the source, report the issue and pause the affected work.
+
+Preserve existing artwork and any explicit manual placeholder. For a mixed figure, compose verified panels and schematic elements in a reproducible layout. Only the conceptual part may use generative illustration, subject to venue rules. Never generate or retouch evidence pixels or invent facts. Source every label, equation, value and arrow direction from the paper, code or experiment artifacts.
 
 > Override inline: `/paper-writing "NARRATIVE_REPORT.md" — venue: NeurIPS, illustration: gemini, human checkpoint: true`
 > IEEE example: `/paper-writing "NARRATIVE_REPORT.md" — venue: IEEE_JOURNAL`
@@ -123,7 +139,7 @@ Invoke `/paper-plan` to create the structural outline:
 - Parse NARRATIVE_REPORT.md for claims, evidence, and figure descriptions
 - Build a **Claims-Evidence Matrix** — every claim maps to evidence, every experiment supports a claim
 - Design section structure (5-8 sections depending on paper type)
-- Plan figure/table placement with data sources
+- Plan figure/table placement with data sources. Apply the project figure-count rule from `/paper-plan` against the official main-text limit, including on resumption with an existing plan.
 - Scaffold citation structure
 - GPT-6-Sol reviews the plan for completeness
 
@@ -161,9 +177,9 @@ contract is what gets graded.)
    acronym is defined at first use" is). Fewer than ~10 rubber-stamps; beyond
    ~20 stalls on trivia.
 
-2. **Reviewer pushes back.** Spawn a FRESH reviewer agent (xhigh reasoning)
-   pointed at `PAPER_PLAN.md`, `PAPER_ACCEPTANCE_CONTRACT.md`, and the evidence
-   inventory (`NARRATIVE_REPORT.md` + results paths). Its brief: push back on
+2. **Reviewer pushes back.** Start a fresh persistent review via `codex exec`
+   with `--profile paper` for the Codex route. Supply `PAPER_PLAN.md`, `PAPER_ACCEPTANCE_CONTRACT.md`, and the evidence
+   inventory (`NARRATIVE_REPORT.md` + results paths). The reviewer should push back on
    the contract, not the plan — (a) untestable/vibes assertions → demand a
    checkable rewrite; (b) missing assertions (uncovered claims, untraced
    numbers, foreseeable overclaims with no scope assertion); (c) assertions
@@ -177,7 +193,7 @@ contract is what gets graded.)
    brief.
 
 3. **Iterate.** On `no`, revise per the demands and resubmit as a follow-up in
-   the SAME reviewer thread (the negotiation is one conversation). **Max 3
+   the SAME reviewer thread (`codex exec resume` for the Codex route). **Max 3
    rounds.**
 
 4. **Fallback — never stall the pipeline.** Round 3 still `no` → record the
@@ -191,7 +207,7 @@ contract is what gets graded.)
    tie-break happens when the human returns.
 
 **Output:** `PAPER_ACCEPTANCE_CONTRACT.md` (`status: accepted | contested`,
-round count, reviewer thread/agent id). FROZEN once accepted — Phases 2–5
+round count, reviewer thread id). FROZEN once accepted — Phases 2–5
 implement against it, never edit it; a genuinely-wrong assertion is a contract
 question for a checkpoint, not a silent rewrite.
 
@@ -201,10 +217,10 @@ different nets by design).
 
 ### Phase 2: Figure Generation
 
-Invoke `/paper-figure` to generate data-driven plots and tables:
+Forward the resolved mode to `/paper-figure`. In Phase 2 request data plots, tables and source-backed panels only. Defer concept rendering to Phase 2b to avoid creating two versions.
 
 ```
-/paper-figure "PAPER_PLAN.md"
+/paper-figure "PAPER_PLAN.md" --illustration <resolved-mode>
 ```
 
 **What this does:**
@@ -212,21 +228,21 @@ Invoke `/paper-figure` to generate data-driven plots and tables:
 - Generate matplotlib/seaborn plots from JSON/CSV data
 - Generate LaTeX comparison tables
 - Create `figures/latex_includes.tex` for easy insertion
-- GPT-6-Sol reviews figure quality and captions
+- The selected reviewer inspects real rendered PDF/PNG files, sources and captions
 
 **Output:** `figures/` directory with PDFs, generation scripts, and LaTeX snippets.
 
-> **Scope:** `paper-figure` covers data plots and comparison tables. Architecture diagrams, pipeline figures, and method illustrations are handled in Phase 2b below.
+**Evidence panels.** Assemble qualitative comparisons, photos, captures, samples and ground truth from actual artifacts with a reproducible layout. Preserve the source files, sample IDs, transformations and original pixels. If a required source is missing, keep the item visibly pending. Never ask an image generator to fill, redraw or replace it.
 
 **Actual 3D evidence route (independent of `ILLUSTRATION`):** For reconstruction, simulation, novel-view, or other 3D result panels, use the project's `3D-EXPERIMENT-FIGURES.md` when present. First locate the actual model output, scene, input, and ground truth or mark a missing source. When useful, have the executor script Blender or the project's native renderer to produce reproducible views, comparison grids, and documented scene/camera settings. An `illustration: false` choice does not disable this evidence route. Include verified renders in `figures/` and the paper plan before Phase 3. Phase 2b may compose those existing renders with schematic elements through a reproducible layout; neither Gemini nor Codex image generation may redraw, alter, invent, or replace experimental result panels. If the source or faithful render is unavailable, retain a visible missing-figure item rather than claiming that panel is complete.
 
 #### Phase 2b: Architecture & Illustration Generation
 
-**Skip this step entirely if `illustration: false`.**
+**Skip conceptual rendering if `illustration: false`.** Keep the manual placeholder until the finished asset is supplied. Continue the evidence workflow regardless of mode.
 
 If the paper plan includes architecture diagrams, pipeline figures, audit cascades, or method illustrations, invoke the appropriate generator based on the `illustration` parameter:
 
-**When `illustration: figurespec`** (default) — invoke `/figure-spec`:
+**When `illustration: figurespec`** (native fallback) — invoke `/figure-spec`:
 ```
 /figure-spec "[architecture/workflow description from PAPER_PLAN.md]"
 ```
@@ -235,11 +251,19 @@ If the paper plan includes architecture diagrams, pipeline figures, audit cascad
 - Output: `figures/*.svg` + `figures/*.pdf` (via rsvg-convert) + `figures/specs/*.json`
 - No external API, runs fully local
 
+**When `illustration: html`** — invoke `/figure-spec` in offline HTML/CSS+SVG mode. Resolve `$FIGURE_RENDERER` through that skill and follow its [HTML guide](../figure-spec/references/html-illustration.md).
+```bash
+python3 "$FIGURE_RENDERER" render-html figures/<name>.html --pdf figures/<name>.pdf --png figures/<name>.png --width-px 960 --height-px 420
+```
+- CSS Grid/Flexbox cards, CJK/EN wrapping, and DOM-measured `<svg>` arrows via `getScreenCTM().inverse()` (see the HTML guide above)
+- External network requests are blocked; if Playwright/Chromium is unavailable, keep `.html`, report `pdf_verified: false`, and never silently swap backends
+- Optional user-requested AI draft → HTML/SVG re-implementation applies to concept/architecture diagrams only (never data plots); all labels, math, and arrows come strictly from the paper and verified code
+
 **When `illustration: gemini`** — invoke `/paper-illustration`:
 ```
 /paper-illustration "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
 ```
-- Claude plans → Gemini optimizes → Nano Banana Pro renders → Claude reviews (score ≥ 9)
+- The executor plans → Gemini optimizes → Nano Banana Pro renders → the executor reviews (score ≥ 9)
 - Best for: conceptual method illustrations and natural-style diagrams; never use generated pixels as experimental result grids
 - Output: `figures/ai_generated/*.png`
 - Requires `GEMINI_API_KEY` environment variable
@@ -253,11 +277,22 @@ If the paper plan includes architecture diagrams, pipeline figures, audit cascad
 - Output: `figures/*.mmd` + `figures/*.png`
 - Free, no API key needed
 
-**When `illustration: false`** — skip the conceptual illustration generators. Source-backed 3D evidence remains on the Blender/native-renderer route above; any remaining concept diagrams may be created manually and placed in `figures/` before Phase 3.
+**When `illustration: codex-image2`** — invoke `/paper-illustration-image2`:
+```
+/paper-illustration-image2 "[method description from PAPER_PLAN.md or NARRATIVE_REPORT.md]"
+```
+- Run the skill’s preflight and verify the finalized results. Uses the local Codex native image bridge (`mcp-servers/codex-image2/README.md`, experimental; no external API key required)
+- Output: `figures/ai_generated/*.png`
+
+**When `illustration: false`** — skip the conceptual illustration generators. Source-backed 3D evidence remains on the Blender/native-renderer route above. Preserve manually reserved diagrams in the plan.
+
+Check all new renders at publication size, applying the font and embedding checks in `/paper-figure` Step 5 to PDFs. Add only verified assets to `figures/latex_includes.tex`. Do not count manual placeholders, missing evidence or unverified output as finished figures.
 
 **Choosing the right mode:**
-- Formal architecture / workflow / topology figures → `figurespec` (default)
+- Formal architecture / workflow / topology figures → `figurespec` (native fallback)
+- Multi-card CSS Grid/Flexbox + CJK/math architecture figures → `html` (offline Playwright/Chrome)
 - Method concept illustrations with natural style → `gemini`
+- Method concept illustrations via local Codex image bridge → `codex-image2` (experimental)
 - Quick flowchart / state machine → `mermaid`
 - Full manual control → `false`
 
@@ -266,15 +301,15 @@ These are complementary, not mutually exclusive: you can run multiple generators
 **Checkpoint:** List generated vs manual figures.
 
 ```
-📊 Figures complete:
+📊 Figure status:
 - Data plots (auto, Phase 2): [list]
-- Architecture/illustrations (auto, Phase 2b, mode=<illustration>): [list]
+- Architecture/illustrations (Phase 2b, mode=<illustration>, source=invocation|project|native): [list or pending]
 - 3D experimental renders (verified source + reproducible renderer): [list or missing sources]
 - Manual (need your input): [list]
 - LaTeX snippets: figures/latex_includes.tex
 
 [If required source assets are missing]: Please provide their location before I claim the evidence figure is complete.
-[If concept figures are reserved for manual design]: Please add them to figures/ before Phase 3.
+[If a concept figure is reserved for manual design]: Keep the placeholder in the draft and flag it for replacement before submission.
 [If all auto]: Shall I proceed with LaTeX writing?
 ```
 
@@ -298,7 +333,7 @@ Invoke `/paper-write` to generate section-by-section LaTeX, forwarding any write
 ```
 
 **What this does:**
-- Write each section following the plan, with proper LaTeX formatting
+- Write each section following the plan, with proper LaTeX formatting. Default to 120–180 words for the abstract unless the venue specifies otherwise.
 - Insert figure/table references from `figures/latex_includes.tex`
 - Build `references.bib` from citation scaffolding
 - Clean stale files from previous section structures
@@ -331,7 +366,7 @@ Invoke `/paper-compile` to build the PDF:
 - `latexmk -pdf` with automatic multi-pass compilation
 - Auto-fix common errors (missing packages, undefined refs, BibTeX syntax)
 - Up to 3 compilation attempts
-- Post-compilation checks: undefined refs, page count, font embedding
+- Post-compilation checks: undefined refs, official page-count rules and font embedding (`pdffonts`, `emb` column and Type 3). Recheck after the last revision.
 - Precise page verification via `pdftotext`
 - Stale file detection
 
@@ -400,9 +435,9 @@ Invoke `/auto-paper-improvement-loop` to polish the paper, forwarding the same w
 
 **What this does (2 rounds):**
 
-**Round 1:** GPT-6-Sol xhigh reviews the full paper → identifies CRITICAL/MAJOR/MINOR issues → Claude Code implements fixes → recompile → save `main_round1.pdf`
+**Round 1:** GPT-6-Sol xhigh reviews the full paper → identifies CRITICAL/MAJOR/MINOR issues → the executor implements fixes → recompile → save `main_round1.pdf`
 
-**Round 2:** GPT-6-Sol xhigh re-reviews the recompiled draft cold (fresh review — no fix summaries, no conversation carry-over) → identifies remaining issues → Claude Code implements fixes → recompile → save `main_round2.pdf`
+**Round 2:** GPT-6-Sol xhigh re-reviews the recompiled draft cold (fresh review — no fix summaries, no conversation carry-over) → identifies remaining issues → the executor implements fixes → recompile → save `main_round2.pdf`
 
 **Typical improvements (calibration cuts both ways):**
 - Fix assumption-model mismatches
@@ -448,6 +483,34 @@ fi
 
 **Empirical motivation:** in a real submission run, the final paper claimed a narrower experiment grid than the raw JSON actually contained, and a tolerance value was rounded down past the actual relative error. Both were caught only after manual `paper-claim-audit` invocation in the final round; the improvement loop did not detect them.
 
+### Phase 5.6: Kill-Argument Adversarial Review (theory / scope-heavy papers)
+
+After Phase 5.5, apply the assurance table below. Treat the following detector as a first pass and check the actual title, abstract and theory sections before recording a negative result. Use `/kill-argument`’s own applicability rules for the final verdict. This is a final adversarial check that complements the claim/citation/proof audits: those verify *local correctness* (numbers match, cites resolve, theorems prove); kill-argument tests *headline-level* survival — whether the paper as a whole answers the worst rejection paragraph a senior area chair would write.
+
+```bash
+THEORY_ENV_COUNT=$(rg -c '\\begin\{(theorem|lemma|proposition|corollary)\}' paper/main.tex paper/sections 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
+SCOPE_HINT=$(rg -i 'general(ization)?|broad|universal|across|any [A-Za-z]+ model|holds for' paper/sections/0*abstract* 2>/dev/null | head -1)
+
+if [ "$THEORY_ENV_COUNT" -ge 5 ] || [ -n "$SCOPE_HINT" ]; then
+    /kill-argument "paper/"
+    KILL_VERDICT=$(jq -r '.verdict' paper/KILL_ARGUMENT.json)
+    KILL_REASON=$(jq -r '.reason_code' paper/KILL_ARGUMENT.json)
+fi
+```
+
+**Gating** (depends on the resolved `assurance` level from Phase 0):
+
+| Assurance level | THEORY/SCOPE detected | Behavior |
+|---|---|---|
+| `submission` | yes | **MANDATORY**. `FAIL` blocks the final report; `WARN` requires explicit user acknowledgment; `BLOCKED`/`ERROR` blocks the final report (cannot ship without an adversarial pass). |
+| `submission` | no | Obtain the detector-negative `KILL_ARGUMENT.json` record from `/kill-argument` (`NOT_APPLICABLE`, `not_theory_or_scope_paper`). Never omit the artifact. |
+| `internal` / `draft` | yes | **Advisory**. Run if the user passed `— kill-argument: true`; otherwise skip. `WARN`/`FAIL` is logged but does not block. |
+| `internal` / `draft` | no | Skip. |
+
+`/kill-argument` itself never edits the paper; it writes `KILL_ARGUMENT.{md,json}`. If `still_unresolved critical` points are surfaced, queue them for the next `/auto-paper-improvement-loop` round (Step 5.5 of that skill auto-merges the findings into its fix list).
+
+**Why this is the right place:** Phase 5 (loop) optimizes for score, Phase 5.5 (claim audit) verifies numbers, Phase 5.8 (citation audit) verifies cites — none of these catches the case where every local component is correct but the paper still oversells what it actually proves. Kill-argument is the dedicated headline-scope check.
+
 ### Phase 5.8: Citation Audit (submission gate)
 
 After the final paper-claim-audit passes, run `/citation-audit` to verify every `\cite{...}` along three axes: existence, metadata correctness, and context appropriateness. This is the fourth and final layer of the evidence-and-claim assurance stack (`experiment-audit` → `result-to-claim` → `paper-claim-audit` → `citation-audit`).
@@ -482,7 +545,7 @@ else:
 
 ### Phase 5.9: Integrity Forensics (optional here — see Codex-native note)
 
-When `INTEGRITY-FORENSICS.md` exists, defer this step to the project's explicit authorization process. Its Paper Final Review step 6 uses `--profile forensics` (`gpt-6-sol` + `xhigh`). The standalone note below applies only without that project guide.
+When `INTEGRITY-FORENSICS.md` exists, defer this step to the project's explicit authorization process. Its Paper Final Review step 6 uses `--profile forensics` (`gpt-6-sol` + `xhigh`). Report this deferral at Phase 6.0 and in the final report. The standalone note below applies only without that project guide.
 
 The mainline pipeline defaults to a pre-submission Anti-Autoresearch sweep
 (`/integrity-forensics` launcher: SHA-pinned clone, evidence ledger, nine
@@ -558,9 +621,11 @@ skipping audits while claiming to have run them.
    [ ] 1. /proof-checker        → paper/PROOF_AUDIT.json
    [ ] 2. /paper-claim-audit    → paper/PAPER_CLAIM_AUDIT.json
    [ ] 3. /citation-audit       → paper/CITATION_AUDIT.json
+   [ ] 3a. /kill-argument       → paper/KILL_ARGUMENT.json (Phase 5.6)
    [ ] 4. Resolve $AUDIT_VERIFIER per integration-contract §2 (Policy A),
           then: bash "$AUDIT_VERIFIER" paper/ --assurance submission
-   [ ] 5. Integrity forensics (Phase 5.9 — OPT-IN here): re-parse the CURRENT
+   [ ] 5. Integrity forensics (Phase 5.9). If the project guide applies,
+          record the manual deferral. Otherwise re-parse the CURRENT
           $ARGUMENTS. If it contains `— self_forensics: true`, require
           `python3 "$GATE_HELPER" fresh --paper-dir paper/ --anti-ar-commit
           "$ANTI_AR_COMMIT"` exit 0 (produced at the current pin; gate
@@ -584,7 +649,7 @@ skipping audits while claiming to have run them.
 
 #### Invoking the four audits
 
-Each sub-audit runs in a **fresh Codex thread** (never a continuation reply,
+Each sub-audit runs in a **fresh Codex thread** (never `codex exec resume`,
 never pass prior audit output as context — this preserves reviewer
 independence per `shared-references/reviewer-independence.md`).
 
@@ -602,6 +667,8 @@ Order:
    `BLOCKED` if numeric claims exist but raw result files are missing)
 3. `/citation-audit "paper/"` → writes `paper/CITATION_AUDIT.json`
    (emits `NOT_APPLICABLE` if no `.bib` file or no `\cite{...}` usage)
+4. `paper/KILL_ARGUMENT.json` was already written in Phase 5.6 (including the
+   `NOT_APPLICABLE` record for non-theory papers) — the verifier requires all four.
 
 #### Running the verifier
 
@@ -675,7 +742,7 @@ or directly if `assurance=draft`)
 **Venue**: [ICLR/NeurIPS/ICML/CVPR/ACL/AAAI/ACM/IEEE_JOURNAL/IEEE_CONF]
 **Assurance**: [draft | submission]
 **Submission-ready**: [yes | provisional | no]   <!-- yes iff overall_assurance=accepted; provisional iff same-family review passed -->
-**Forensics**: [NO_NEW_BLOCKER | WARN: <n> open obligations | BLOCK | n/a (opt-in, not requested)]   <!-- deterministic slice only; from .aris/forensics/gate.json — a WARN's open obligations MUST be listed in this report, never silently passed -->
+**Forensics**: [NO_NEW_BLOCKER | WARN: <n> open obligations | BLOCK | deferred to project guide | n/a (opt-in, not requested)]   <!-- deterministic slice only; from .aris/forensics/gate.json — a WARN's open obligations MUST be listed in this report, never silently passed -->
 **Date**: [today]
 
 ## Pipeline Summary
@@ -685,12 +752,13 @@ or directly if `assurance=draft`)
 | 0. Assurance Setup | ✅ | paper/.aris/assurance.txt = [draft\|submission] |
 | 1. Paper Plan | ✅ | PAPER_PLAN.md |
 | 1.5 Acceptance Contract | [accepted\|contested\|no contract] ([N] rounds) | PAPER_ACCEPTANCE_CONTRACT.md |
-| 2. Figures | ✅ | figures/ ([N] auto + [M] manual) |
+| 2. Figures | [verified or pending] | figures/ ([N] verified + [M] pending, mode and source) |
 | 3. LaTeX Writing | ✅ | paper/sections/*.tex ([N] sections, [M] citations) |
 | 4. Compilation | ✅ | paper/main.pdf ([X] pages) |
 | 5. Improvement | ✅ | [score0]/10 → [score2]/10 |
 | 4.5 Proof Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | PROOF_AUDIT.{md,json} |
 | 5.5 Paper Claim Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | PAPER_CLAIM_AUDIT.{md,json} |
+| 5.6 Kill-Argument | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | KILL_ARGUMENT.{md,json} |
 | 5.8 Citation Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | CITATION_AUDIT.{md,json} |
 | 6.0 Assurance Verifier | [accepted\|provisional\|blocked]; exit [0\|1] overall (N/A if draft) | .aris/audit-verifier-report.json |
 
@@ -709,6 +777,7 @@ or directly if `assurance=draft`)
 - paper/PAPER_IMPROVEMENT_LOG.md — Full review log
 - paper/PROOF_AUDIT.{md,json} — Proof-obligation verification (always emitted at `assurance=submission`; `NOT_APPLICABLE` when no theorems)
 - paper/PAPER_CLAIM_AUDIT.{md,json} — Numerical claim verification (always emitted at `assurance=submission`; `NOT_APPLICABLE` when no numeric claims; omitted in `draft` mode if Phase 5.5 detector was negative)
+- paper/KILL_ARGUMENT.{md,json} — headline and scope review (JSON required for submission, including a detector-negative record)
 - paper/CITATION_AUDIT.{md,json} — Bibliography verification (always emitted at `assurance=submission`; `NOT_APPLICABLE` when no `.bib` or no `\cite{...}`; omitted in `draft` mode if Phase 5.8 detector was negative)
 - paper/.aris/audit-verifier-report.json — External verifier report (submission only)
 
@@ -725,15 +794,17 @@ or directly if `assurance=draft`)
 
 > Follow these shared protocols for all output files:
 > - **[Output Versioning Protocol](../shared-references/output-versioning.md)** — write timestamped file first, then copy to fixed name
-> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — log every output to MANIFEST.md
+> - **[Output Manifest Protocol](../shared-references/output-manifest.md)** — maintain `MANIFEST.md` only above the 15-artifact threshold
 > - **[Output Language Protocol](../shared-references/output-language.md)** — note: paper-writing always outputs English LaTeX for venue submission
 
 ## Key Rules
 
+- **Separate manual review.** Never launch `PAPER-FINAL-REVIEW.md` from this pipeline or claim its steps were completed. That project review requires explicit user direction after the pipeline. `AUTO_PROCEED` does not authorize it.
+
 - **Large file handling**: If the Write tool fails due to file size, immediately retry using Bash (`cat << 'EOF' > file`) to write in chunks. Do NOT ask the user for permission — just do it silently.
 - **Don't skip phases.** Each phase builds on the previous one — skipping leads to errors.
 - **Checkpoint between phases** when AUTO_PROCEED=false. Present results and wait for approval.
-- **Source-backed figures first.** When actual qualitative or 3D result assets exist, the executor creates their reproducible renders before Phase 3 using the project's figure workflow. Ask the user for missing source assets or for concept figures explicitly reserved for manual design.
+- **Source-backed figures first.** When actual qualitative or 3D result assets exist, the executor creates their reproducible renders before Phase 3 using the project's figure workflow. Record missing sources and manual reservations as pending. Unresolved required figures preclude submission readiness.
 - **Compilation must succeed** before entering the improvement loop. Fix all errors first.
 - **Preserve all PDFs.** The user needs round0/round1/round2 for comparison.
 - **Document everything.** The pipeline report should be self-contained.
